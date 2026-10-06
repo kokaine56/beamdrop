@@ -85,6 +85,7 @@ export class SignalingClient {
     qrUrl: string;
     iceServers: IceServerConfig[];
     secret: Uint8Array;
+    hostToken: string;
   }> {
     // 1. Generate secret
     const secret = generateSecret();
@@ -123,6 +124,7 @@ export class SignalingClient {
       qrUrl,
       iceServers: data.iceServers,
       secret,
+      hostToken: data.hostToken,
     };
   }
 

@@ -36,7 +36,7 @@ export function HomePage() {
       setQrUrl(result.qrUrl);
 
       // Connect WebSocket as host
-      signalingClient.connectAsHost(result.sessionId, result.qrUrl);
+      signalingClient.connectAsHost(result.sessionId, result.hostToken);
 
       // Listen for guest requests
       unsubRef.current = signalingClient.on((event) => {
