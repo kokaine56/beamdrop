@@ -24,6 +24,13 @@ export function JoinPage() {
       return;
     }
 
+    // Immediately clean the address bar
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search
+    );
+
     store.setRole('guest');
 
     // Setup listeners before connecting

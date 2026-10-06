@@ -16,6 +16,7 @@
     "@beamdrop/protocol": "*",
     "clsx": "^2.1.0",
     "framer-motion": "^11.0.0",
+    "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
