@@ -219,8 +219,6 @@ class SessionOrchestrator {
 
   // ─── WebRTC Event Listeners ─────────────────────────────────────────
 
-  private webrtcListenersSetup = false;
-
   private setupWebRTCListeners(): void {
     if (this.webrtcListenersSetup) return;
     this.webrtcListenersSetup = true;
