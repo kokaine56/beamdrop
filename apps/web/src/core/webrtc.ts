@@ -46,6 +46,7 @@ export class WebRTCManager {
   private fileChannels = new Map<string, RTCDataChannel>();
   private listeners = new Set<RTCListener>();
   private makingOffer = false;
+  private pendingIceCandidates: RTCIceCandidateInit[] = [];
 
   get peerConnection(): RTCPeerConnection | null {
     return this.pc;
@@ -97,6 +98,7 @@ export class WebRTCManager {
     this.createPeerConnection(iceServers, iceTransportPolicy);
 
     // Create control data channel
+    console.log('[RTC] create control channel');
     this.controlChannel = this.pc!.createDataChannel(CHANNEL_LABELS.CONTROL, {
       ordered: true,
     });
@@ -104,9 +106,13 @@ export class WebRTCManager {
 
     // Create and send offer
     this.makingOffer = true;
+    console.log('[RTC] create offer');
     const offer = await this.pc!.createOffer();
+    console.log('[RTC] local description set');
     await this.pc!.setLocalDescription(offer);
     this.makingOffer = false;
+
+    console.log('[RTC] sending offer');
 
     await signalingClient.sendSignal({
       type: 'sdp',
@@ -133,6 +139,7 @@ export class WebRTCManager {
     }
 
     if (signal.type === 'sdp' && signal.sdp) {
+      console.log(`[RTC] received ${signal.sdp.type}`);
       const description = signal.sdp;
       const offerCollision =
         description.type === 'offer' &&
@@ -143,22 +150,41 @@ export class WebRTCManager {
         return;
       }
 
+      console.log('[RTC] remote description set');
       await this.pc!.setRemoteDescription(new RTCSessionDescription(description));
 
+      // Flush pending ICE candidates now that remote description is set
+      for (const candidate of this.pendingIceCandidates) {
+        try {
+          await this.pc!.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (err) {
+          console.error('[WebRTC] Failed to add pending ICE candidate:', err);
+        }
+      }
+      this.pendingIceCandidates = [];
+
       if (description.type === 'offer') {
+        console.log('[RTC] create answer');
         const answer = await this.pc!.createAnswer();
+        console.log('[RTC] local description set');
         await this.pc!.setLocalDescription(answer);
+        console.log('[RTC] sending answer');
         await signalingClient.sendSignal({
           type: 'sdp',
           sdp: this.pc!.localDescription,
         });
       }
     } else if (signal.type === 'ice' && signal.candidate) {
-      try {
-        await this.pc!.addIceCandidate(new RTCIceCandidate(signal.candidate));
-      } catch (err) {
-        if (!this.makingOffer) {
-          console.error('[WebRTC] Failed to add ICE candidate:', err);
+      console.log('[RTC] ICE candidate received');
+      if (!this.pc!.remoteDescription) {
+        this.pendingIceCandidates.push(signal.candidate);
+      } else {
+        try {
+          await this.pc!.addIceCandidate(new RTCIceCandidate(signal.candidate));
+        } catch (err) {
+          if (!this.makingOffer) {
+            console.error('[WebRTC] Failed to add ICE candidate:', err);
+          }
         }
       }
     }
@@ -223,6 +249,7 @@ export class WebRTCManager {
     iceServers: IceServerConfig[],
     iceTransportPolicy: RTCIceTransportPolicy
   ): void {
+    console.log('[RTC] create peer connection');
     this.pc = new RTCPeerConnection({
       iceServers: iceServers as RTCIceServer[],
       iceTransportPolicy,
@@ -231,6 +258,7 @@ export class WebRTCManager {
     // ICE candidate gathering — send to peer via encrypted signaling
     this.pc.onicecandidate = async (event) => {
       if (event.candidate) {
+        console.log('[RTC] ICE candidate sent');
         await signalingClient.sendSignal({
           type: 'ice',
           candidate: event.candidate,
@@ -240,6 +268,7 @@ export class WebRTCManager {
 
     // Connection state monitoring
     this.pc.onconnectionstatechange = () => {
+      console.log(`[RTC] connection state: ${this.pc?.connectionState}`);
       this.emit({
         type: 'connection_state_change',
         data: this.pc?.connectionState,
@@ -247,10 +276,19 @@ export class WebRTCManager {
     };
 
     this.pc.oniceconnectionstatechange = () => {
+      console.log(`[RTC] ICE connection state: ${this.pc?.iceConnectionState}`);
       this.emit({
         type: 'ice_state_change',
         data: this.pc?.iceConnectionState,
       });
+    };
+
+    this.pc.onsignalingstatechange = () => {
+      console.log(`[RTC] signaling state: ${this.pc?.signalingState}`);
+    };
+
+    this.pc.onicegatheringstatechange = () => {
+      console.log(`[RTC] ICE gathering state: ${this.pc?.iceGatheringState}`);
     };
 
     // Incoming data channels (for the answerer / receiver)
@@ -276,6 +314,7 @@ export class WebRTCManager {
 
   private setupControlChannel(channel: RTCDataChannel): void {
     channel.onopen = () => {
+      console.log('[RTC] data channel state: open');
       this.emit({ type: 'control_open' });
     };
 
@@ -345,6 +384,7 @@ export class WebRTCManager {
 
     this.pc?.close();
     this.pc = null;
+    this.pendingIceCandidates = [];
 
     this.listeners.clear();
   }
