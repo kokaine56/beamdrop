@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAppStore } from '../stores/app-store';
-import { signalingClient } from '../core/signaling';
+import { sessionOrchestrator } from '../core/session';
 
 export function JoinPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -39,35 +39,26 @@ export function JoinPage() {
     useAppStore.getState().setRole('guest');
 
     // Setup listeners before connecting
-    const unsub = signalingClient.on((event) => {
-      if (event.type === 'join_result') {
-        const data = event.data as { approved: boolean; reason?: string };
-        if (data.approved) {
-          setStatus('waiting');
-          navigate('/session');
-        } else {
-          setStatus('denied');
-          useAppStore.getState().setError(data.reason ?? 'Connection denied');
-        }
-      } else if (event.type === 'signal') {
+    const unsub = useAppStore.subscribe((state) => {
+      if (state.sessionState === 'approved') {
+        setStatus('waiting');
         navigate('/session');
-      } else if (event.type === 'error') {
-        const data = event.data as { message: string };
-        useAppStore.getState().setError(data.message);
+      } else if (state.sessionState === 'denied') {
+        setStatus('denied');
+      } else if (state.error) {
         setStatus('error');
       }
     });
 
     const join = async () => {
       try {
-        await signalingClient.connectAsGuest(
+        await sessionOrchestrator.joinSession(
           sessionId,
-          fragment,
-          useAppStore.getState().localDevice.name
+          fragment
         );
         setStatus('waiting');
       } catch (err) {
-        useAppStore.getState().setError((err as Error).message);
+        // Error handled in store
         setStatus('error');
       }
     };

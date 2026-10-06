@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAppStore } from '../stores/app-store';
-import { signalingClient } from '../core/signaling';
+import { sessionOrchestrator } from '../core/session';
 import { QRCodeDisplay } from '../components/QRCodeDisplay';
 import { ApprovalModal } from '../components/ApprovalModal';
 
@@ -26,51 +26,40 @@ export function HomePage() {
 
   const handleCreateSession = useCallback(async () => {
     setIsCreating(true);
-    store.setError(null);
 
     try {
-      const result = await signalingClient.createSession(store.localDevice.name);
-      store.setSession(result.sessionId, '', signalingClient.secretBase64 ?? '', result.iceServers);
-      store.setRole('host');
-      store.setQrUrl(result.qrUrl);
-      setQrUrl(result.qrUrl);
+      await sessionOrchestrator.startAsHost();
+      setQrUrl(useAppStore.getState().qrUrl);
 
-      // Connect WebSocket as host
-      signalingClient.connectAsHost(result.sessionId, result.hostToken);
-
-      // Listen for guest requests
-      unsubRef.current = signalingClient.on((event) => {
-        if (event.type === 'guest_request') {
-          const data = event.data as { guestDeviceName: string };
-          setGuestName(data.guestDeviceName);
+      // Listen for session state changes to show approval modal
+      unsubRef.current = useAppStore.subscribe((state) => {
+        if (state.sessionState === 'claimed' && state.remoteDevice?.name) {
+          setGuestName(state.remoteDevice.name);
           setShowApproval(true);
-          store.setRemoteDevice({ name: data.guestDeviceName, capabilities: [] });
-          store.setSessionState('claimed');
-        } else if (event.type === 'signal') {
-          // Navigate to session once signals start flowing
+        } else if (state.sessionState === 'approved') {
           navigate('/session');
+        } else if (state.sessionState === 'created') {
+          setShowApproval(false);
         }
       });
     } catch (err) {
-      store.setError((err as Error).message);
+      // Error is handled in store by orchestrator
     } finally {
       setIsCreating(false);
     }
-  }, [store, navigate]);
+  }, [navigate]);
 
   const handleApprove = useCallback(() => {
-    signalingClient.approve();
-    store.setSessionState('approved');
+    sessionOrchestrator.approveGuest();
     setShowApproval(false);
     navigate('/session');
-  }, [store, navigate]);
+  }, [navigate]);
 
   const handleDeny = useCallback(() => {
-    signalingClient.deny();
-    store.setSessionState('denied');
+    sessionOrchestrator.denyGuest();
     setShowApproval(false);
     setQrUrl(null);
-  }, [store]);
+  }, []);
 
   return (
     <motion.div

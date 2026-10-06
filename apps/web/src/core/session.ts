@@ -70,17 +70,13 @@ class SessionOrchestrator {
     try {
       const result = await signalingClient.createSession(store.localDevice.name);
 
-      store.setSession(result.sessionId, '', signalingClient.secretBase64 ?? '', result.iceServers);
+      store.setSession(result.sessionId, result.hostToken, signalingClient.secretBase64 ?? '', result.iceServers);
       store.setRole('host');
       store.setQrUrl(result.qrUrl);
       store.setSessionState('created');
 
       this.setupSignalingListeners();
-
-      // We need the hostToken from the POST response. Let's refactor signaling client
-      // to also return it. For now, do a second POST or embed in createSession.
-      // Actually createSession in signalingClient already has the response. 
-      // Let's pass hostToken through the store.
+      signalingClient.connectAsHost(result.sessionId, result.hostToken);
 
       store.setLoading(false);
     } catch (err) {
