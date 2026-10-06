@@ -17,6 +17,8 @@ import type { FileOffer, PeerMessage, Hello, HelloAck } from '@beamdrop/protocol
 class SessionOrchestrator {
   private unsubSignaling: (() => void) | null = null;
   private unsubWebRTC: (() => void) | null = null;
+  private webrtcListenersSetup = false;
+  private connectionTimeout: ReturnType<typeof setTimeout> | null = null;
 
   // ─── Host: Create Session ───────────────────────────────────────────
 
@@ -114,6 +116,7 @@ class SessionOrchestrator {
     signalingClient.approve();
     useAppStore.getState().setSessionState('approved');
     this.setupWebRTCListeners();
+    this.startConnectionTimeout();
 
     // Start WebRTC offer
     const store = useAppStore.getState();
@@ -129,6 +132,19 @@ class SessionOrchestrator {
   }
 
   // ─── Signaling Event Listeners ──────────────────────────────────────
+
+  private startConnectionTimeout(): void {
+    if (this.connectionTimeout) clearTimeout(this.connectionTimeout);
+    this.connectionTimeout = setTimeout(() => {
+      const store = useAppStore.getState();
+      if (!store.isConnected) {
+        console.error('[Session] WebRTC connection timeout');
+        store.setWebRTCState('failed');
+        store.setSessionState('disconnected');
+        this.disconnect();
+      }
+    }, 15000); // 15 seconds to connect
+  }
 
   private setupSignalingListeners(): void {
     this.unsubSignaling?.();
@@ -155,6 +171,7 @@ class SessionOrchestrator {
             store.setSessionState('approved');
             // Guest side — setup WebRTC listeners and wait for signals
             this.setupWebRTCListeners();
+            this.startConnectionTimeout();
           } else {
             store.setSessionState('denied');
             store.setError(data.reason ?? 'Connection denied by host');
@@ -279,6 +296,7 @@ class SessionOrchestrator {
           store.localDevice.name,
           store.localDevice.capabilities
         );
+        if (this.connectionTimeout) clearTimeout(this.connectionTimeout);
         store.setConnected(true);
         timeline.addSystemEvent('Connected', `${hello.deviceName} joined`);
         break;
@@ -290,6 +308,7 @@ class SessionOrchestrator {
           name: ack.deviceName,
           capabilities: ack.capabilities,
         });
+        if (this.connectionTimeout) clearTimeout(this.connectionTimeout);
         store.setConnected(true);
         break;
       }
@@ -383,6 +402,11 @@ class SessionOrchestrator {
   // ─── Disconnect ────────────────────────────────────────────────────
 
   disconnect(): void {
+    if (this.connectionTimeout) {
+      clearTimeout(this.connectionTimeout);
+      this.connectionTimeout = null;
+    }
+
     // Send goodbye
     webrtcManager.sendControlMessage({
       type: 'goodbye',

@@ -313,10 +313,16 @@ export class WebRTCManager {
   }
 
   private setupControlChannel(channel: RTCDataChannel): void {
-    channel.onopen = () => {
+    const handleOpen = () => {
       console.log('[RTC] data channel state: open');
       this.emit({ type: 'control_open' });
     };
+
+    if (channel.readyState === 'open') {
+      handleOpen();
+    } else {
+      channel.onopen = handleOpen;
+    }
 
     channel.onmessage = (event) => {
       try {
@@ -333,13 +339,19 @@ export class WebRTCManager {
   }
 
   private setupFileChannel(channel: RTCDataChannel, transferId: string): void {
-    channel.onopen = () => {
+    const handleOpen = () => {
       this.emit({
         type: 'file_channel_open',
         channel,
         channelLabel: transferId,
       });
     };
+
+    if (channel.readyState === 'open') {
+      handleOpen();
+    } else {
+      channel.onopen = handleOpen;
+    }
 
     channel.onmessage = (event) => {
       this.emit({
