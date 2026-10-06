@@ -44,6 +44,24 @@ function getIceServers(): IceServerConfig[] {
       username: turnUser,
       credential: turnCred,
     });
+  } else {
+    // Inject fallback public TURN server (OpenRelay) for testing
+    // to guarantee NAT traversal success if local firewall or symmetric NAT blocks STUN
+    servers.push({
+      urls: 'turn:openrelay.metered.ca:80',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    });
+    servers.push({
+      urls: 'turn:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    });
+    servers.push({
+      urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    });
   }
 
   return servers;
