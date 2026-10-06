@@ -113,6 +113,7 @@ class SessionOrchestrator {
   approveGuest(): void {
     signalingClient.approve();
     useAppStore.getState().setSessionState('approved');
+    this.setupWebRTCListeners();
 
     // Start WebRTC offer
     const store = useAppStore.getState();
