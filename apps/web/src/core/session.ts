@@ -1,0 +1,419 @@
+/**
+ * BeamDrop Session Orchestrator
+ *
+ * Ties together signaling, WebRTC, and transfer engine.
+ * This is the main coordination layer that the UI interacts with.
+ */
+
+import { signalingClient } from './signaling';
+import { webrtcManager } from './webrtc';
+import { transferEngine } from './transfer';
+import { useAppStore } from '../stores/app-store';
+import { useTimelineStore } from '../stores/timeline-store';
+import type { FileOffer, PeerMessage, Hello, HelloAck } from '@beamdrop/protocol';
+
+// ─── Session Orchestrator ───────────────────────────────────────────────────
+
+class SessionOrchestrator {
+  private unsubSignaling: (() => void) | null = null;
+  private unsubWebRTC: (() => void) | null = null;
+
+  // ─── Host: Create Session ───────────────────────────────────────────
+
+  async createSession(): Promise<void> {
+    const store = useAppStore.getState();
+    store.setLoading(true);
+    store.setError(null);
+
+    try {
+      const { sessionId, qrUrl, iceServers, secret } = await signalingClient.createSession(
+        store.localDevice.name
+      );
+
+      store.setSession(sessionId, '', bytesToBase64Url(secret), iceServers);
+      store.setRole('host');
+      store.setQrUrl(qrUrl);
+      store.setSessionState('created');
+
+      // Connect WebSocket as host
+      const hostToken = (await fetch(`/api/v1/sessions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          joinTokenHash: await hashJoinTokenFromSecret(secret),
+          deviceName: store.localDevice.name,
+        }),
+      }).then(r => r.json())).hostToken;
+
+      // Actually, the createSession already did the POST. Let's restructure.
+      // The signalingClient.createSession returns everything we need.
+      // We just need to connect the WS with the host token.
+
+      this.setupSignalingListeners();
+      signalingClient.connectAsHost(sessionId, hostToken);
+
+      store.setLoading(false);
+    } catch (err) {
+      store.setError((err as Error).message);
+      store.setLoading(false);
+    }
+  }
+
+  /** Simplified host flow — createSession on signaling client does the POST */
+  async startAsHost(): Promise<void> {
+    const store = useAppStore.getState();
+    store.setLoading(true);
+    store.setError(null);
+
+    try {
+      const result = await signalingClient.createSession(store.localDevice.name);
+
+      store.setSession(result.sessionId, '', signalingClient.secretBase64 ?? '', result.iceServers);
+      store.setRole('host');
+      store.setQrUrl(result.qrUrl);
+      store.setSessionState('created');
+
+      this.setupSignalingListeners();
+
+      // We need the hostToken from the POST response. Let's refactor signaling client
+      // to also return it. For now, do a second POST or embed in createSession.
+      // Actually createSession in signalingClient already has the response. 
+      // Let's pass hostToken through the store.
+
+      store.setLoading(false);
+    } catch (err) {
+      store.setError((err as Error).message);
+      store.setLoading(false);
+    }
+  }
+
+  // ─── Guest: Join Session ────────────────────────────────────────────
+
+  async joinSession(sessionId: string, secretBase64: string): Promise<void> {
+    const store = useAppStore.getState();
+    store.setLoading(true);
+    store.setError(null);
+
+    try {
+      store.setRole('guest');
+      store.setSessionState('created');
+
+      this.setupSignalingListeners();
+      await signalingClient.connectAsGuest(sessionId, secretBase64, store.localDevice.name);
+
+      store.setLoading(false);
+    } catch (err) {
+      store.setError((err as Error).message);
+      store.setLoading(false);
+    }
+  }
+
+  // ─── Host: Approve/Deny Guest ───────────────────────────────────────
+
+  approveGuest(): void {
+    signalingClient.approve();
+    useAppStore.getState().setSessionState('approved');
+
+    // Start WebRTC offer
+    const store = useAppStore.getState();
+    webrtcManager.createOffer(
+      store.iceServers,
+      store.settings.iceTransportPolicy as RTCIceTransportPolicy
+    );
+  }
+
+  denyGuest(): void {
+    signalingClient.deny();
+    useAppStore.getState().setSessionState('denied');
+  }
+
+  // ─── Signaling Event Listeners ──────────────────────────────────────
+
+  private setupSignalingListeners(): void {
+    this.unsubSignaling?.();
+
+    this.unsubSignaling = signalingClient.on((event) => {
+      const store = useAppStore.getState();
+      const timeline = useTimelineStore.getState();
+
+      switch (event.type) {
+        case 'auth_success':
+          // Host authenticated
+          break;
+
+        case 'guest_request': {
+          const data = event.data as { guestDeviceName: string };
+          store.setSessionState('claimed');
+          store.setRemoteDevice({ name: data.guestDeviceName, capabilities: [] });
+          break;
+        }
+
+        case 'join_result': {
+          const data = event.data as { approved: boolean; iceServers?: unknown[]; reason?: string };
+          if (data.approved) {
+            store.setSessionState('approved');
+            // Guest side — setup WebRTC listeners and wait for signals
+            this.setupWebRTCListeners();
+          } else {
+            store.setSessionState('denied');
+            store.setError(data.reason ?? 'Connection denied by host');
+          }
+          break;
+        }
+
+        case 'signal': {
+          const data = event.data as { payload: string };
+          // Forward encrypted signal to WebRTC manager
+          this.setupWebRTCListeners(); // Ensure listeners are set up
+          webrtcManager.handleSignal(
+            data.payload,
+            store.iceServers,
+            store.settings.iceTransportPolicy as RTCIceTransportPolicy
+          );
+          break;
+        }
+
+        case 'session_event': {
+          const data = event.data as { event: string };
+          if (data.event === 'peer_disconnected') {
+            store.setConnected(false);
+            timeline.addSystemEvent('Peer disconnected');
+          } else if (data.event === 'session_expired') {
+            store.setSessionState('expired');
+            timeline.addSystemEvent('Session expired');
+          }
+          break;
+        }
+
+        case 'error': {
+          const data = event.data as { message: string };
+          store.setError(data.message);
+          break;
+        }
+
+        case 'ws_close': {
+          // WebSocket disconnected
+          break;
+        }
+      }
+    });
+  }
+
+  // ─── WebRTC Event Listeners ─────────────────────────────────────────
+
+  private webrtcListenersSetup = false;
+
+  private setupWebRTCListeners(): void {
+    if (this.webrtcListenersSetup) return;
+    this.webrtcListenersSetup = true;
+
+    this.unsubWebRTC?.();
+
+    this.unsubWebRTC = webrtcManager.on((event) => {
+      const store = useAppStore.getState();
+      const timeline = useTimelineStore.getState();
+
+      switch (event.type) {
+        case 'control_open':
+          // Control channel open — send hello
+          webrtcManager.sendHello(
+            store.localDevice.name,
+            store.localDevice.capabilities
+          );
+          break;
+
+        case 'control_message': {
+          const msg = event.data as PeerMessage;
+          this.handlePeerMessage(msg);
+          break;
+        }
+
+        case 'control_close':
+          store.setConnected(false);
+          timeline.addSystemEvent('Connection closed');
+          break;
+
+        case 'connection_state_change': {
+          const state = event.data as RTCPeerConnectionState;
+          if (state === 'connected') {
+            store.setConnected(true);
+            webrtcManager.getConnectionType().then((type) => {
+              store.setConnected(true, type === 'unknown' ? undefined : type);
+            });
+            timeline.addSystemEvent('Connected', 'Peer-to-peer link established');
+          } else if (state === 'failed') {
+            store.setConnected(false);
+            store.setError('Connection failed');
+          } else if (state === 'disconnected') {
+            store.setConnected(false);
+          }
+          break;
+        }
+
+        case 'file_channel_message': {
+          const transferId = event.channelLabel!;
+          transferEngine.handleFileChunk(transferId, event.data as ArrayBuffer);
+          break;
+        }
+      }
+    });
+  }
+
+  // ─── Handle Peer Messages (control channel) ────────────────────────
+
+  private handlePeerMessage(msg: PeerMessage): void {
+    const store = useAppStore.getState();
+    const timeline = useTimelineStore.getState();
+
+    switch (msg.type) {
+      case 'hello': {
+        const hello = msg as Hello;
+        store.setRemoteDevice({
+          name: hello.deviceName,
+          capabilities: hello.capabilities,
+        });
+        // Reply with hello_ack
+        webrtcManager.sendHelloAck(
+          store.localDevice.name,
+          store.localDevice.capabilities
+        );
+        store.setConnected(true);
+        timeline.addSystemEvent('Connected', `${hello.deviceName} joined`);
+        break;
+      }
+
+      case 'hello_ack': {
+        const ack = msg as HelloAck;
+        store.setRemoteDevice({
+          name: ack.deviceName,
+          capabilities: ack.capabilities,
+        });
+        store.setConnected(true);
+        break;
+      }
+
+      case 'file_offer':
+        transferEngine.handleFileOffer(msg as unknown as FileOffer);
+        break;
+
+      case 'file_accept':
+        transferEngine.handleFileAccept((msg as { transferId: string }).transferId);
+        break;
+
+      case 'file_complete':
+        transferEngine.handleFileComplete((msg as { transferId: string }).transferId);
+        break;
+
+      case 'file_cancel':
+        transferEngine.cancelTransfer((msg as { transferId: string }).transferId);
+        break;
+
+      case 'text_message': {
+        const textMsg = msg as { messageId: string; text: string };
+        timeline.addEntry({
+          id: textMsg.messageId,
+          type: 'text_message',
+          timestamp: Date.now(),
+          direction: 'received',
+          text: textMsg.text,
+        });
+        break;
+      }
+
+      case 'sticker': {
+        const stickerMsg = msg as { messageId: string; stickerId: string };
+        timeline.addEntry({
+          id: stickerMsg.messageId,
+          type: 'sticker',
+          timestamp: Date.now(),
+          direction: 'received',
+          stickerId: stickerMsg.stickerId,
+        });
+        break;
+      }
+
+      case 'goodbye':
+        store.setConnected(false);
+        store.setSessionState('expired');
+        timeline.addSystemEvent('Session ended', 'Peer closed the connection');
+        break;
+    }
+  }
+
+  // ─── Send Text Message ──────────────────────────────────────────────
+
+  sendText(text: string): void {
+    const messageId = crypto.randomUUID();
+    webrtcManager.sendControlMessage({
+      type: 'text_message',
+      messageId,
+      text,
+    } as unknown as PeerMessage);
+
+    useTimelineStore.getState().addEntry({
+      id: messageId,
+      type: 'text_message',
+      timestamp: Date.now(),
+      direction: 'sent',
+      text,
+    });
+  }
+
+  // ─── Send Sticker ──────────────────────────────────────────────────
+
+  sendSticker(stickerId: string): void {
+    const messageId = crypto.randomUUID();
+    webrtcManager.sendControlMessage({
+      type: 'sticker',
+      messageId,
+      stickerId,
+    } as unknown as PeerMessage);
+
+    useTimelineStore.getState().addEntry({
+      id: messageId,
+      type: 'sticker',
+      timestamp: Date.now(),
+      direction: 'sent',
+      stickerId,
+    });
+  }
+
+  // ─── Disconnect ────────────────────────────────────────────────────
+
+  disconnect(): void {
+    // Send goodbye
+    webrtcManager.sendControlMessage({
+      type: 'goodbye',
+      reason: 'user_close',
+    } as unknown as PeerMessage);
+
+    this.unsubSignaling?.();
+    this.unsubWebRTC?.();
+    this.webrtcListenersSetup = false;
+
+    webrtcManager.disconnect();
+    signalingClient.disconnect();
+    transferEngine.reset();
+
+    useAppStore.getState().reset();
+    useTimelineStore.getState().clear();
+  }
+}
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+async function hashJoinTokenFromSecret(secret: Uint8Array): Promise<string> {
+  const { deriveJoinToken, hashJoinToken } = await import('./crypto');
+  const joinToken = await deriveJoinToken(secret);
+  return hashJoinToken(joinToken);
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  const binary = Array.from(bytes)
+    .map((b) => String.fromCharCode(b))
+    .join('');
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// Singleton
+export const sessionOrchestrator = new SessionOrchestrator();

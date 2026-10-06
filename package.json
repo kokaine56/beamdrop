@@ -1,0 +1,24 @@
+{
+  "name": "beamdrop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Browser-based, real-time, device-to-device transfer tool",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspaces --parallel",
+    "dev:web": "npm run dev --workspace=@beamdrop/web",
+    "dev:signaling": "npm run dev --workspace=@beamdrop/signaling",
+    "build": "npm run build --workspaces",
+    "build:web": "npm run build --workspace=@beamdrop/web",
+    "build:signaling": "npm run build --workspace=@beamdrop/signaling",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "npm run lint --workspaces",
+    "test": "npm run test --workspaces"
+  }
+}

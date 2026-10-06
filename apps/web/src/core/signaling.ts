@@ -1,0 +1,275 @@
+/**
+ * BeamDrop Signaling Client
+ *
+ * Manages WebSocket connection to the signaling server.
+ * Handles: session creation, host/guest auth, approval flow,
+ * encrypted signal relay, reconnection.
+ */
+
+import type {
+  SignalingMessage,
+  CreateSessionResponse,
+  IceServerConfig,
+} from '@beamdrop/protocol';
+import { API_PREFIX } from '@beamdrop/protocol';
+import {
+  generateSecret,
+  bytesToBase64Url,
+  deriveJoinToken,
+  hashJoinToken,
+  deriveSignalingKey,
+  encryptSignaling,
+  decryptSignaling,
+} from './crypto';
+
+// ─── Types ──────────────────────────────────────────────────────────────────
+
+export type SignalingEventType =
+  | 'auth_success'
+  | 'guest_request'
+  | 'join_result'
+  | 'signal'
+  | 'session_event'
+  | 'error'
+  | 'ws_open'
+  | 'ws_close';
+
+export interface SignalingEvent {
+  type: SignalingEventType;
+  data: SignalingMessage | { code?: number; reason?: string };
+}
+
+type SignalingListener = (event: SignalingEvent) => void;
+
+// ─── Signaling Client ───────────────────────────────────────────────────────
+
+export class SignalingClient {
+  private ws: WebSocket | null = null;
+  private listeners = new Set<SignalingListener>();
+  private signalingKey: CryptoKey | null = null;
+  private _secret: Uint8Array | null = null;
+  private _sessionId: string | null = null;
+
+  get sessionId(): string | null {
+    return this._sessionId;
+  }
+
+  get secret(): Uint8Array | null {
+    return this._secret;
+  }
+
+  get secretBase64(): string | null {
+    return this._secret ? bytesToBase64Url(this._secret) : null;
+  }
+
+  // ─── Event System ───────────────────────────────────────────────────────
+
+  on(listener: SignalingListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private emit(event: SignalingEvent): void {
+    for (const listener of this.listeners) {
+      listener(event);
+    }
+  }
+
+  // ─── Host Flow: Create Session ────────────────────────────────────────
+
+  async createSession(
+    deviceName: string,
+    signalingBaseUrl?: string
+  ): Promise<{
+    sessionId: string;
+    qrUrl: string;
+    iceServers: IceServerConfig[];
+    secret: Uint8Array;
+  }> {
+    // 1. Generate secret
+    const secret = generateSecret();
+    this._secret = secret;
+
+    // 2. Derive join token and hash it
+    const joinToken = await deriveJoinToken(secret);
+    const joinTokenHash = await hashJoinToken(joinToken);
+
+    // 3. Derive signaling encryption key
+    this.signalingKey = await deriveSignalingKey(secret);
+
+    // 4. POST /api/v1/sessions
+    const baseUrl = signalingBaseUrl ?? '';
+    const res = await fetch(`${baseUrl}${API_PREFIX}/sessions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ joinTokenHash, deviceName }),
+    });
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error((body as { error?: string }).error ?? `Session creation failed: ${res.status}`);
+    }
+
+    const data: CreateSessionResponse = await res.json();
+    this._sessionId = data.sessionId;
+
+    // 5. Build QR URL: https://app/j/{sessionId}#{secret}
+    const origin = window.location.origin;
+    const secretB64 = bytesToBase64Url(secret);
+    const qrUrl = `${origin}/j/${data.sessionId}#${secretB64}`;
+
+    return {
+      sessionId: data.sessionId,
+      qrUrl,
+      iceServers: data.iceServers,
+      secret,
+    };
+  }
+
+  // ─── Connect WebSocket as Host ────────────────────────────────────────
+
+  connectAsHost(sessionId: string, hostToken: string, wsBaseUrl?: string): void {
+    const base = wsBaseUrl ?? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+    this.connectWebSocket(base);
+
+    this.waitForOpen(() => {
+      this.send({
+        type: 'host_auth',
+        ts: Date.now(),
+        sessionId,
+        hostToken,
+      });
+    });
+  }
+
+  // ─── Connect WebSocket as Guest ───────────────────────────────────────
+
+  async connectAsGuest(
+    sessionId: string,
+    secretB64: string,
+    deviceName: string,
+    wsBaseUrl?: string
+  ): Promise<void> {
+    // Decode secret from URL fragment
+    const { base64UrlToBytes } = await import('./crypto');
+    const secret = base64UrlToBytes(secretB64);
+    this._secret = secret;
+    this._sessionId = sessionId;
+
+    // Derive keys
+    const joinToken = await deriveJoinToken(secret);
+    this.signalingKey = await deriveSignalingKey(secret);
+
+    const base = wsBaseUrl ?? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+    this.connectWebSocket(base);
+
+    this.waitForOpen(() => {
+      this.send({
+        type: 'guest_join',
+        ts: Date.now(),
+        sessionId,
+        joinToken,
+        deviceName,
+      });
+    });
+  }
+
+  // ─── Host Decision ───────────────────────────────────────────────────
+
+  approve(): void {
+    this.send({ type: 'host_decision', ts: Date.now(), approved: true });
+  }
+
+  deny(): void {
+    this.send({ type: 'host_decision', ts: Date.now(), approved: false });
+  }
+
+  // ─── Send Encrypted Signal (SDP/ICE) ─────────────────────────────────
+
+  async sendSignal(data: object): Promise<void> {
+    if (!this.signalingKey) throw new Error('Signaling key not derived');
+
+    const plaintext = JSON.stringify(data);
+    const encrypted = await encryptSignaling(this.signalingKey, plaintext);
+
+    this.send({
+      type: 'signal',
+      ts: Date.now(),
+      payload: encrypted,
+    });
+  }
+
+  /** Decrypt a received signal payload */
+  async decryptSignal(payload: string): Promise<unknown> {
+    if (!this.signalingKey) throw new Error('Signaling key not derived');
+    const plaintext = await decryptSignaling(this.signalingKey, payload);
+    return JSON.parse(plaintext);
+  }
+
+  // ─── Internal WebSocket Management ────────────────────────────────────
+
+  private connectWebSocket(baseUrl: string): void {
+    if (this.ws) {
+      this.ws.close();
+    }
+
+    this.ws = new WebSocket(`${baseUrl}/ws`);
+
+    this.ws.onopen = () => {
+      this.emit({ type: 'ws_open', data: {} as SignalingMessage });
+    };
+
+    this.ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data as string) as SignalingMessage;
+        this.emit({ type: msg.type as SignalingEventType, data: msg });
+      } catch {
+        console.error('[Signaling] Failed to parse message:', event.data);
+      }
+    };
+
+    this.ws.onclose = (event) => {
+      this.emit({
+        type: 'ws_close',
+        data: { code: event.code, reason: event.reason } as unknown as SignalingMessage,
+      });
+    };
+
+    this.ws.onerror = () => {
+      // The close event will fire after this
+    };
+  }
+
+  private waitForOpen(cb: () => void): void {
+    if (!this.ws) return;
+    if (this.ws.readyState === WebSocket.OPEN) {
+      cb();
+      return;
+    }
+    const handler = () => {
+      this.ws?.removeEventListener('open', handler);
+      cb();
+    };
+    this.ws.addEventListener('open', handler);
+  }
+
+  private send(data: object): void {
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(data));
+    }
+  }
+
+  // ─── Cleanup ──────────────────────────────────────────────────────────
+
+  disconnect(): void {
+    this.ws?.close();
+    this.ws = null;
+    this.listeners.clear();
+    this.signalingKey = null;
+    this._secret = null;
+    this._sessionId = null;
+  }
+}
+
+// Singleton instance
+export const signalingClient = new SignalingClient();
