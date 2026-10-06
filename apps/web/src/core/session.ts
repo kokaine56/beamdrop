@@ -140,10 +140,10 @@ class SessionOrchestrator {
         console.error('[Session] WebRTC connection timeout');
         store.setWebRTCState('failed');
         store.setSessionState('disconnected');
-        store.setError('Connection timed out. Please try again.');
+        store.setError('Connection timed out. Please check your network and try again.');
         // Do not call this.disconnect() so the UI can show the error instead of silently resetting
       }
-    }, 15000); // 15 seconds to connect
+    }, 30000); // 30 seconds to connect to allow for slow TURN gathering
   }
 
   private setupSignalingListeners(): void {
@@ -169,7 +169,12 @@ class SessionOrchestrator {
           const data = event.data as { approved: boolean; iceServers?: IceServerConfig[]; reason?: string };
           if (data.approved) {
             if (data.iceServers) {
-              store.setSession(store.sessionId!, store.hostToken!, store.secret!, data.iceServers);
+              store.setSession(
+                signalingClient.sessionId || store.sessionId || '',
+                store.hostToken || '',
+                signalingClient.secretBase64 || store.secret || '',
+                data.iceServers
+              );
             }
             store.setSessionState('approved');
             // Guest side — setup WebRTC listeners and wait for signals
