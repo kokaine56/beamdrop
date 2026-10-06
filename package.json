@@ -20,5 +20,8 @@
     "typecheck": "npm run typecheck --workspaces",
     "lint": "npm run lint --workspaces",
     "test": "npm run test --workspaces"
+  },
+  "devDependencies": {
+    "puppeteer": "^25.12.0"
   }
 }

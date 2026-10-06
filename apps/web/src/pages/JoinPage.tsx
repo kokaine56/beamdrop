@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAppStore } from '../stores/app-store';
@@ -9,17 +9,22 @@ export function JoinPage() {
   const navigate = useNavigate();
   const store = useAppStore();
   const [status, setStatus] = useState<'connecting' | 'waiting' | 'denied' | 'error'>('connecting');
+  const mounted = useRef(false);
 
   useEffect(() => {
+    if (mounted.current) return;
+    mounted.current = true;
+
     if (!sessionId) {
-      store.setError('Invalid session link');
+      useAppStore.getState().setError('Invalid session link');
+      setStatus('error');
       return;
     }
 
     // Extract secret from URL fragment
     const fragment = window.location.hash.slice(1);
     if (!fragment) {
-      store.setError('Missing session secret');
+      useAppStore.getState().setError('Missing session secret');
       setStatus('error');
       return;
     }
@@ -31,7 +36,7 @@ export function JoinPage() {
       window.location.pathname + window.location.search
     );
 
-    store.setRole('guest');
+    useAppStore.getState().setRole('guest');
 
     // Setup listeners before connecting
     const unsub = signalingClient.on((event) => {
@@ -42,13 +47,13 @@ export function JoinPage() {
           navigate('/session');
         } else {
           setStatus('denied');
-          store.setError(data.reason ?? 'Connection denied');
+          useAppStore.getState().setError(data.reason ?? 'Connection denied');
         }
       } else if (event.type === 'signal') {
         navigate('/session');
       } else if (event.type === 'error') {
         const data = event.data as { message: string };
-        store.setError(data.message);
+        useAppStore.getState().setError(data.message);
         setStatus('error');
       }
     });
@@ -58,11 +63,11 @@ export function JoinPage() {
         await signalingClient.connectAsGuest(
           sessionId,
           fragment,
-          store.localDevice.name
+          useAppStore.getState().localDevice.name
         );
         setStatus('waiting');
       } catch (err) {
-        store.setError((err as Error).message);
+        useAppStore.getState().setError((err as Error).message);
         setStatus('error');
       }
     };
@@ -72,7 +77,7 @@ export function JoinPage() {
     return () => {
       unsub();
     };
-  }, [sessionId, navigate, store]);
+  }, [sessionId, navigate]);
 
   return (
     <motion.div
