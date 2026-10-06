@@ -24,6 +24,7 @@ interface AppState {
   // Connection
   connectionType: ConnectionType | null;
   isConnected: boolean;
+  webRTCState: RTCPeerConnectionState | 'new';
 
   // Peer info
   localDevice: DeviceInfo;
@@ -42,6 +43,7 @@ interface AppState {
   setRole: (role: PeerRole) => void;
   setQrUrl: (url: string) => void;
   setConnected: (connected: boolean, type?: ConnectionType) => void;
+  setWebRTCState: (state: RTCPeerConnectionState | 'new') => void;
   setRemoteDevice: (device: DeviceInfo) => void;
   setError: (error: string | null) => void;
   setLoading: (loading: boolean) => void;
@@ -88,6 +90,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   connectionType: null,
   isConnected: false,
+  webRTCState: 'new',
 
   localDevice: {
     name: getDeviceName(),
@@ -116,6 +119,8 @@ export const useAppStore = create<AppState>((set) => ({
       connectionType: connectionType ?? null,
       sessionState: isConnected ? 'connected' : 'disconnected',
     }),
+
+  setWebRTCState: (webRTCState) => set({ webRTCState }),
 
   setRemoteDevice: (remoteDevice) => set({ remoteDevice }),
 
@@ -147,6 +152,7 @@ export const useAppStore = create<AppState>((set) => ({
       iceServers: [],
       connectionType: null,
       isConnected: false,
+      webRTCState: 'new',
       remoteDevice: null,
       error: null,
       isLoading: false,

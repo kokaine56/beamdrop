@@ -235,6 +235,7 @@ class SessionOrchestrator {
 
         case 'connection_state_change': {
           const state = event.data as RTCPeerConnectionState;
+          store.setWebRTCState(state);
           if (state === 'connected') {
             store.setConnected(true);
             webrtcManager.getConnectionType().then((type) => {

@@ -47,6 +47,7 @@ export function SessionPage() {
           isConnected={store.isConnected}
           connectionType={store.connectionType}
           remoteName={store.remoteDevice?.name ?? null}
+          webRTCState={store.webRTCState}
         />
         {store.isConnected ? (
           <button

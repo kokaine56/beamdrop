@@ -4,20 +4,27 @@ interface ConnectionStatusProps {
   isConnected: boolean;
   connectionType: ConnectionType | null;
   remoteName: string | null;
+  webRTCState?: RTCPeerConnectionState | 'new';
 }
 
-export function ConnectionStatus({ isConnected, connectionType, remoteName }: ConnectionStatusProps) {
+export function ConnectionStatus({ isConnected, connectionType, remoteName, webRTCState = 'new' }: ConnectionStatusProps) {
+  const isConnecting = !isConnected && (webRTCState === 'new' || webRTCState === 'connecting');
+
   const statusClass = isConnected
     ? connectionType === 'relayed'
       ? 'relayed'
       : 'connected'
-    : 'disconnected';
+    : isConnecting
+      ? 'connecting'
+      : 'disconnected';
 
   const statusLabel = isConnected
     ? connectionType === 'relayed'
       ? 'Connected (Relayed)'
       : 'Connected (Direct)'
-    : 'Disconnected';
+    : isConnecting
+      ? 'Connecting...'
+      : 'Disconnected';
 
   return (
     <div className="flex items-center gap-3">
@@ -29,7 +36,7 @@ export function ConnectionStatus({ isConnected, connectionType, remoteName }: Co
               {remoteName}
             </span>
           )}
-          <span className="text-xs" style={{ color: isConnected ? '#34D399' : '#F87171' }}>
+          <span className="text-xs" style={{ color: isConnected ? '#34D399' : isConnecting ? '#FBBF24' : '#F87171' }}>
             {statusLabel}
           </span>
         </div>
