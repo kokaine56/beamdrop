@@ -10,7 +10,7 @@ import { webrtcManager } from './webrtc';
 import { transferEngine } from './transfer';
 import { useAppStore } from '../stores/app-store';
 import { useTimelineStore } from '../stores/timeline-store';
-import type { FileOffer, PeerMessage, Hello, HelloAck } from '@beamdrop/protocol';
+import type { FileOffer, PeerMessage, Hello, HelloAck, IceServerConfig } from '@beamdrop/protocol';
 
 // ─── Session Orchestrator ───────────────────────────────────────────────────
 
@@ -119,7 +119,10 @@ class SessionOrchestrator {
     webrtcManager.createOffer(
       store.iceServers,
       store.settings.iceTransportPolicy as RTCIceTransportPolicy
-    );
+    ).catch(err => {
+      console.error('[Session] Failed to create or send offer:', err);
+      store.setError('Failed to establish WebRTC connection. ' + err.message);
+    });
   }
 
   denyGuest(): void {
@@ -137,7 +140,8 @@ class SessionOrchestrator {
         console.error('[Session] WebRTC connection timeout');
         store.setWebRTCState('failed');
         store.setSessionState('disconnected');
-        this.disconnect();
+        store.setError('Connection timed out. Please try again.');
+        // Do not call this.disconnect() so the UI can show the error instead of silently resetting
       }
     }, 15000); // 15 seconds to connect
   }
@@ -162,8 +166,11 @@ class SessionOrchestrator {
         }
 
         case 'join_result': {
-          const data = event.data as { approved: boolean; iceServers?: unknown[]; reason?: string };
+          const data = event.data as { approved: boolean; iceServers?: IceServerConfig[]; reason?: string };
           if (data.approved) {
+            if (data.iceServers) {
+              store.setSession(store.sessionId!, store.hostToken!, store.secret!, data.iceServers);
+            }
             store.setSessionState('approved');
             // Guest side — setup WebRTC listeners and wait for signals
             this.setupWebRTCListeners();
@@ -183,7 +190,10 @@ class SessionOrchestrator {
             data.payload,
             store.iceServers,
             store.settings.iceTransportPolicy as RTCIceTransportPolicy
-          );
+          ).catch((err) => {
+            console.error('[Session] handleSignal error:', err);
+            store.setError('WebRTC negotiation failed');
+          });
           break;
         }
 
