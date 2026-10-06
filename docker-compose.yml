@@ -6,15 +6,16 @@ services:
     container_name: beamdrop
     restart: unless-stopped
     ports:
-      - "${PORT:-8080}:80"
+      - "${PORT:-3001}:3001"
     environment:
       - NODE_ENV=production
+      - PORT=3001
       # Optional: Custom TURN server configuration
       # - TURN_URL=turn:your-turn-server.com:3478
       # - TURN_USERNAME=your_turn_user
       # - TURN_CREDENTIAL=your_turn_password
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1/api/v1/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3001/health"]
       interval: 30s
       timeout: 5s
       retries: 3

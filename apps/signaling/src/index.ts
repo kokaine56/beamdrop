@@ -1,6 +1,10 @@
 import Fastify from 'fastify';
 import fastifyWebsocket from '@fastify/websocket';
 import fastifyCors from '@fastify/cors';
+import fastifyStatic from '@fastify/static';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
 import { API_PREFIX } from '@beamdrop/protocol';
 import { CreateSessionRequestSchema } from '@beamdrop/protocol';
 import { createSession, getSessionCount, startCleanupInterval } from './sessions.js';
@@ -21,12 +25,12 @@ const app = Fastify({
 
 await app.register(fastifyCors, {
   origin: process.env.CORS_ORIGIN ?? '*',
-  methods: ['GET', 'POST', 'OPTIONS'],
+  methods: ['GET', 'POST', 'HEAD', 'OPTIONS'],
 });
 
 await app.register(fastifyWebsocket);
 
-// ─── HTTP Routes ────────────────────────────────────────────────────────────
+// ─── HTTP API Routes ────────────────────────────────────────────────────────
 
 /** Health check */
 app.get(`${API_PREFIX}/health`, async () => {
@@ -35,6 +39,11 @@ app.get(`${API_PREFIX}/health`, async () => {
     activeSessions: getSessionCount(),
     uptime: process.uptime(),
   };
+});
+
+/** Root Health check for hosting platforms */
+app.get('/health', async () => {
+  return { status: 'ok' };
 });
 
 /** Create a new session */
@@ -77,13 +86,46 @@ app.register(async function (fastify) {
   });
 });
 
+// ─── Static Files & SPA Fallback ────────────────────────────────────────────
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const candidates = [
+  process.env.WEB_DIST_PATH,
+  path.resolve(__dirname, '../../web/dist'),
+  path.resolve(__dirname, '../web/dist'),
+  path.resolve(process.cwd(), 'apps/web/dist'),
+  path.resolve(process.cwd(), 'web/dist'),
+  '/app/apps/web/dist',
+];
+
+const webDistPath = candidates.find((p) => p && fs.existsSync(p));
+
+if (webDistPath) {
+  app.log.info(`Serving web client static assets from: ${webDistPath}`);
+  await app.register(fastifyStatic, {
+    root: webDistPath,
+    prefix: '/',
+  });
+
+  // SPA fallback for client-side routing
+  app.setNotFoundHandler((request, reply) => {
+    const url = request.raw.url || '';
+    if (url.startsWith('/api') || url.startsWith('/ws')) {
+      reply.status(404).send({ error: 'Not Found' });
+    } else {
+      reply.sendFile('index.html');
+    }
+  });
+}
+
 // ─── Start ──────────────────────────────────────────────────────────────────
 
 startCleanupInterval();
 
 try {
   await app.listen({ port: PORT, host: HOST });
-  app.log.info(`BeamDrop signaling server running on ${HOST}:${PORT}`);
+  app.log.info(`BeamDrop server running on ${HOST}:${PORT}`);
 } catch (err) {
   app.log.error(err);
   process.exit(1);

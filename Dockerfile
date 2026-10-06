@@ -24,17 +24,14 @@ RUN npm run build
 # ─── Stage 2: Production Runtime ───────────────────────────────────────────
 FROM node:20-alpine AS runner
 
-# Install nginx
-RUN apk add --no-cache nginx
-
 WORKDIR /app
 
 # Set production environment
 ENV NODE_ENV=production
+ENV HOST=0.0.0.0
 ENV PORT=3001
-ENV HOST=127.0.0.1
 
-# Copy root package for workspaces resolution
+# Copy package manifests for workspace production install
 COPY package.json ./
 COPY packages/protocol/package.json ./packages/protocol/
 COPY apps/signaling/package.json ./apps/signaling/
@@ -45,21 +42,13 @@ RUN npm install --omit=dev
 # Copy built artifacts
 COPY --from=builder /app/packages/protocol/dist ./packages/protocol/dist
 COPY --from=builder /app/apps/signaling/dist ./apps/signaling/dist
-COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
+COPY --from=builder /app/apps/web/dist ./apps/web/dist
 
-# Configure Nginx
-COPY nginx.conf /etc/nginx/http.d/default.conf
-RUN mkdir -p /run/nginx
-
-# Copy and setup entrypoint
-COPY docker-entrypoint.sh /app/docker-entrypoint.sh
-RUN chmod +x /app/docker-entrypoint.sh
-
-# Expose HTTP port
-EXPOSE 80
+# Expose default port
+EXPOSE 3001
 
 # Healthcheck
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1/api/v1/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:${PORT}/health || exit 1
 
-ENTRYPOINT ["/app/docker-entrypoint.sh"]
+CMD ["node", "apps/signaling/dist/index.js"]
