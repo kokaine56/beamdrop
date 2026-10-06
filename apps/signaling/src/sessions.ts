@@ -57,11 +57,6 @@ function getIceServers(): IceServerConfig[] {
       username: 'openrelayproject',
       credential: 'openrelayproject',
     });
-    servers.push({
-      urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-      username: 'openrelayproject',
-      credential: 'openrelayproject',
-    });
   }
 
   return servers;

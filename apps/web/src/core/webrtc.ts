@@ -250,10 +250,21 @@ export class WebRTCManager {
     iceTransportPolicy: RTCIceTransportPolicy
   ): void {
     console.log('[RTC] create peer connection');
-    this.pc = new RTCPeerConnection({
-      iceServers: iceServers as RTCIceServer[],
-      iceTransportPolicy,
-    });
+    try {
+      this.pc = new RTCPeerConnection({
+        iceServers: iceServers as RTCIceServer[],
+        iceTransportPolicy,
+      });
+    } catch (err) {
+      console.warn('[RTC] Failed to create RTCPeerConnection with provided ICE servers, falling back to basic STUN:', err);
+      this.pc = new RTCPeerConnection({
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:global.stun.twilio.com:3478' }
+        ],
+        iceTransportPolicy: 'all',
+      });
+    }
 
     // ICE candidate gathering — send to peer via encrypted signaling
     this.pc.onicecandidate = async (event) => {
