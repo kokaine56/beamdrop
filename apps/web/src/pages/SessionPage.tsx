@@ -48,18 +48,32 @@ export function SessionPage() {
           connectionType={store.connectionType}
           remoteName={store.remoteDevice?.name ?? null}
         />
-        <button
-          onClick={handleDisconnect}
-          className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"
-          style={{
-            color: '#F87171',
-            background: 'rgba(248, 113, 113, 0.08)',
-            border: '1px solid rgba(248, 113, 113, 0.15)',
-          }}
-          id="btn-disconnect"
-        >
-          Disconnect
-        </button>
+        {store.isConnected ? (
+          <button
+            onClick={handleDisconnect}
+            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"
+            style={{
+              color: '#F87171',
+              background: 'rgba(248, 113, 113, 0.08)',
+              border: '1px solid rgba(248, 113, 113, 0.15)',
+            }}
+            id="btn-disconnect"
+          >
+            Disconnect
+          </button>
+        ) : (
+          <button
+            onClick={() => navigate('/')}
+            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"
+            style={{
+              color: '#F1F2F4',
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+            }}
+          >
+            Go Home
+          </button>
+        )}
       </div>
 
       {/* Main Content: Timeline + Drop Zone */}

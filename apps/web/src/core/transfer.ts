@@ -70,7 +70,9 @@ class TransferEngine {
 
     this.sending++;
     const transferId = crypto.randomUUID();
-    const chunkSize = DEFAULT_CHUNK_SIZE;
+    const maxMessageSize = webrtcManager.peerConnection?.sctp?.maxMessageSize;
+    const safeLimit = maxMessageSize && maxMessageSize > 0 ? maxMessageSize : 16384; // Fallback to 16 KiB
+    const chunkSize = Math.min(DEFAULT_CHUNK_SIZE, safeLimit);
     const totalChunks = Math.ceil(file.size / chunkSize) || 1;
 
     const transfer: ActiveTransfer = {
@@ -260,7 +262,17 @@ class TransferEngine {
         const chunk = file.slice(offset, end);
         const buffer = await chunk.arrayBuffer();
 
-        channel.send(buffer);
+        try {
+          channel.send(buffer);
+        } catch (err) {
+          console.error('[Transfer] Send failed:', err);
+          transfer.state = 'failed';
+          useTimelineStore.getState().updateTransfer(transfer.transferId, { state: 'failed' });
+          webrtcManager.closeFileChannel(transfer.transferId);
+          this.sending--;
+          this.processQueue();
+          return;
+        }
 
         offset = end;
         transfer.chunksTransferred++;
