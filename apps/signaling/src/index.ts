@@ -46,6 +46,10 @@ app.get('/health', async () => {
   return { status: 'ok' };
 });
 
+app.get('/healthz', async () => {
+  return { status: 'ok' };
+});
+
 /** Create a new session */
 app.post(`${API_PREFIX}/sessions`, async (request, reply) => {
   const parsed = CreateSessionRequestSchema.safeParse(request.body);

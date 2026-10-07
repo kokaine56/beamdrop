@@ -1,8 +1,15 @@
 import { Outlet } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect } from 'react';
 import { DiagnosticsPanel } from './DiagnosticsPanel';
 
 export function Layout() {
+  useEffect(() => {
+    // Ping /healthz to wake up Render if it's sleeping
+    const signalingUrl = import.meta.env.VITE_SIGNALING_URL || '';
+    fetch(`${signalingUrl}/healthz`).catch(() => {});
+  }, []);
+
   return (
     <div className="relative min-h-screen w-full overflow-hidden" style={{ background: '#07080C' }}>
       {/* Ambient gradient orbs */}
@@ -31,16 +38,16 @@ export function Layout() {
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-3"
+            className="flex items-center gap-3 min-w-0"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: 'linear-gradient(135deg, #6366F1, #4F46E5)' }}>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style={{ background: 'linear-gradient(135deg, #6366F1, #4F46E5)' }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M12 2L4 7V17L12 22L20 17V7L12 2Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 <path d="M12 8V16" stroke="white" strokeWidth="2" strokeLinecap="round"/>
                 <path d="M8 12H16" stroke="white" strokeWidth="2" strokeLinecap="round"/>
               </svg>
             </div>
-            <span className="text-lg font-semibold tracking-tight" style={{ color: '#F1F2F4' }}>
+            <span className="text-lg font-semibold tracking-tight truncate" style={{ color: '#F1F2F4' }}>
               BeamDrop
             </span>
           </motion.div>
@@ -48,7 +55,7 @@ export function Layout() {
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 shrink-0 ml-2"
           >
             <span className="text-xs font-mono" style={{ color: '#5C5F6A' }}>
               v1.0

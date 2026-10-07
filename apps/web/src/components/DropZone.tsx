@@ -106,7 +106,7 @@ export function DropZone({ onFiles, compact = false }: DropZoneProps) {
           className="mx-auto mb-6"
         >
           <div
-            className="w-20 h-20 rounded-2xl mx-auto flex items-center justify-center"
+            className="w-20 h-20 rounded-2xl mx-auto flex shrink-0 items-center justify-center"
             style={{
               background: isDragOver
                 ? 'rgba(99, 102, 241, 0.15)'
