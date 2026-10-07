@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { diagnostics } from '../core/diagnostics';
-import { motion, AnimatePresence } from 'framer-motion';
 
 export function DiagnosticsPanel() {
   const [isOpen, setIsOpen] = useState(false);
