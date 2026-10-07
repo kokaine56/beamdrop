@@ -16,6 +16,7 @@ import {
 } from '@beamdrop/protocol';
 import type { IceServerConfig, PeerMessage, Hello, HelloAck } from '@beamdrop/protocol';
 import { signalingClient } from './signaling';
+import { diagnostics } from './diagnostics';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -113,6 +114,7 @@ export class WebRTCManager {
     this.makingOffer = false;
 
     console.log('[RTC] sending offer');
+    diagnostics.recordStage('S6_SignalExchange', { offersSent: 1 });
 
     await signalingClient.sendSignal({
       type: 'sdp',
@@ -127,11 +129,13 @@ export class WebRTCManager {
     iceServers: IceServerConfig[],
     iceTransportPolicy: RTCIceTransportPolicy = 'all'
   ): Promise<void> {
-    const signal = (await signalingClient.decryptSignal(encrypted)) as {
-      type: string;
-      sdp?: RTCSessionDescription;
-      candidate?: RTCIceCandidate;
-    };
+    let signal: any;
+    try {
+      signal = await signalingClient.decryptSignal(encrypted);
+    } catch (e) {
+      diagnostics.recordStage('S6_SignalExchange', { decryptionFailures: 1 });
+      throw e;
+    }
 
     // Lazy-create the peer connection for the answerer (guest)
     if (!this.pc) {
@@ -141,6 +145,12 @@ export class WebRTCManager {
     if (signal.type === 'sdp' && signal.sdp) {
       console.log(`[RTC] received ${signal.sdp.type}`);
       const description = signal.sdp;
+      if (description.type === 'offer') {
+          diagnostics.recordStage('S6_SignalExchange', { offersReceived: 1 });
+      } else if (description.type === 'answer') {
+          diagnostics.recordStage('S6_SignalExchange', { answersReceived: 1 });
+      }
+
       const offerCollision =
         description.type === 'offer' &&
         (this.makingOffer || this.pc!.signalingState !== 'stable');
@@ -169,6 +179,7 @@ export class WebRTCManager {
         console.log('[RTC] local description set');
         await this.pc!.setLocalDescription(answer);
         console.log('[RTC] sending answer');
+        diagnostics.recordStage('S6_SignalExchange', { answersSent: 1 });
         await signalingClient.sendSignal({
           type: 'sdp',
           sdp: this.pc!.localDescription,
@@ -176,6 +187,7 @@ export class WebRTCManager {
       }
     } else if (signal.type === 'ice' && signal.candidate) {
       console.log('[RTC] ICE candidate received');
+      diagnostics.recordStage('S6_SignalExchange', { iceReceived: 1 });
       if (!this.pc!.remoteDescription) {
         this.pendingIceCandidates.push(signal.candidate);
       } else {
@@ -250,6 +262,7 @@ export class WebRTCManager {
     iceTransportPolicy: RTCIceTransportPolicy
   ): void {
     console.log('[RTC] create peer connection');
+    diagnostics.recordStage('S7_ICE', { iceServers: iceServers.map((s: any) => s.urls) });
     try {
       this.pc = new RTCPeerConnection({
         iceServers: iceServers as RTCIceServer[],
@@ -270,16 +283,27 @@ export class WebRTCManager {
     this.pc.onicecandidate = async (event) => {
       if (event.candidate) {
         console.log('[RTC] ICE candidate sent');
+        diagnostics.recordStage('S7_ICE', { localCandidateType: event.candidate.candidate?.match(/typ (\w+)/)?.[1] || 'unknown' });
+        diagnostics.recordStage('S6_SignalExchange', { iceSent: 1 });
         await signalingClient.sendSignal({
           type: 'ice',
           candidate: event.candidate,
         });
       }
     };
+    
+    this.pc.onicecandidateerror = (event: any) => {
+        diagnostics.recordStage('S7_ICE', { error: `code:${event.errorCode} text:${event.errorText} url:${event.url}` });
+    };
 
     // Connection state monitoring
     this.pc.onconnectionstatechange = () => {
       console.log(`[RTC] connection state: ${this.pc?.connectionState}`);
+      diagnostics.recordStage('S7_ICE', { transition: `connection:${this.pc?.connectionState}` });
+      if (this.pc?.connectionState === 'connected') {
+          this.getConnectionType().then(t => diagnostics.recordStage('S9_SelectedPath', { type: t }));
+          diagnostics.recordStage('S8_DataChannel', { maxSctpMessageSize: this.pc?.sctp?.maxMessageSize });
+      }
       this.emit({
         type: 'connection_state_change',
         data: this.pc?.connectionState,
@@ -288,6 +312,7 @@ export class WebRTCManager {
 
     this.pc.oniceconnectionstatechange = () => {
       console.log(`[RTC] ICE connection state: ${this.pc?.iceConnectionState}`);
+      diagnostics.recordStage('S7_ICE', { transition: `iceConnection:${this.pc?.iceConnectionState}` });
       this.emit({
         type: 'ice_state_change',
         data: this.pc?.iceConnectionState,
@@ -296,10 +321,12 @@ export class WebRTCManager {
 
     this.pc.onsignalingstatechange = () => {
       console.log(`[RTC] signaling state: ${this.pc?.signalingState}`);
+      diagnostics.recordStage('S7_ICE', { transition: `signaling:${this.pc?.signalingState}` });
     };
 
     this.pc.onicegatheringstatechange = () => {
       console.log(`[RTC] ICE gathering state: ${this.pc?.iceGatheringState}`);
+      diagnostics.recordStage('S7_ICE', { transition: `gathering:${this.pc?.iceGatheringState}` });
     };
 
     // Incoming data channels (for the answerer / receiver)
@@ -326,6 +353,7 @@ export class WebRTCManager {
   private setupControlChannel(channel: RTCDataChannel): void {
     const handleOpen = () => {
       console.log('[RTC] data channel state: open');
+      diagnostics.recordStage('S8_DataChannel', { ctlOpen: true });
       this.emit({ type: 'control_open' });
     };
 
@@ -344,7 +372,12 @@ export class WebRTCManager {
       }
     };
 
+    channel.onerror = (e) => {
+      diagnostics.recordStage('S8_DataChannel', { ctlError: (e as any).error?.message || 'error' });
+    };
+
     channel.onclose = () => {
+      diagnostics.recordStage('S8_DataChannel', { ctlClose: true });
       this.emit({ type: 'control_close' });
     };
   }

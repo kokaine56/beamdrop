@@ -21,6 +21,7 @@ import {
   encryptSignaling,
   decryptSignaling,
 } from './crypto';
+import { diagnostics } from './diagnostics';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -100,11 +101,17 @@ export class SignalingClient {
 
     // 4. POST /api/v1/sessions
     const baseUrl = signalingBaseUrl ?? '';
+    const origin = window.location.origin;
+    
+    diagnostics.recordStage('S0_Environment', { signalingUrlBase: baseUrl });
+
     const res = await fetch(`${baseUrl}${API_PREFIX}/sessions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ joinTokenHash, deviceName }),
     });
+
+    diagnostics.recordStage('S1_Session', { statusCode: res.status, created: res.ok });
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
@@ -115,9 +122,13 @@ export class SignalingClient {
     this._sessionId = data.sessionId;
 
     // 5. Build QR URL: https://app/j/{sessionId}#{secret}
-    const origin = window.location.origin;
     const secretB64 = bytesToBase64Url(secret);
     const qrUrl = `${origin}/j/${data.sessionId}#${secretB64}`;
+
+    try {
+      const urlObj = new URL(qrUrl);
+      diagnostics.recordStage('S2_QRLink', { scheme: urlObj.protocol, host: urlObj.host });
+    } catch (e) {}
 
     return {
       sessionId: data.sessionId,
@@ -154,31 +165,42 @@ export class SignalingClient {
   ): Promise<void> {
     // Decode secret from URL fragment
     const { base64UrlToBytes } = await import('./crypto');
-    const secret = base64UrlToBytes(secretB64);
-    this._secret = secret;
-    this._sessionId = sessionId;
+    let secret: Uint8Array;
+    
+    diagnostics.recordStage('S3_GuestPage', { fragmentSPresent: !!secretB64 });
 
-    // Derive keys
-    const joinToken = await deriveJoinToken(secret);
-    this.signalingKey = await deriveSignalingKey(secret);
+    try {
+      secret = base64UrlToBytes(secretB64);
+      this._secret = secret;
+      this._sessionId = sessionId;
 
-    const base = wsBaseUrl ?? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
-    this.connectWebSocket(base);
+      // Derive keys
+      const joinToken = await deriveJoinToken(secret);
+      this.signalingKey = await deriveSignalingKey(secret);
+      diagnostics.recordStage('S3_GuestPage', { decryptDeriveSucceeded: true });
+      
+      const base = wsBaseUrl ?? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+      this.connectWebSocket(base);
 
-    this.waitForOpen(() => {
-      this.send({
-        type: 'guest_join',
-        ts: Date.now(),
-        sessionId,
-        joinToken,
-        deviceName,
+      this.waitForOpen(() => {
+        this.send({
+          type: 'guest_join',
+          ts: Date.now(),
+          sessionId,
+          joinToken,
+          deviceName,
+        });
       });
-    });
+    } catch (err) {
+      diagnostics.recordStage('S3_GuestPage', { decryptDeriveSucceeded: false });
+      throw err;
+    }
   }
 
   // ─── Host Decision ───────────────────────────────────────────────────
 
   approve(): void {
+    diagnostics.recordStage('S5_Approval', { approveSent: true });
     this.send({ type: 'host_decision', ts: Date.now(), approved: true });
   }
 
@@ -218,12 +240,24 @@ export class SignalingClient {
     this.ws = new WebSocket(`${baseUrl}/ws`);
 
     this.ws.onopen = () => {
+      diagnostics.recordStage('S4_SignalingWS', { event: 'open' });
       this.emit({ type: 'ws_open', data: {} as SignalingMessage });
     };
 
     this.ws.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data as string) as SignalingMessage;
+        
+        if (msg.type === 'auth_success' || msg.type === 'join_result' || msg.type === 'guest_request') {
+          diagnostics.recordStage('S4_SignalingWS', { event: msg.type });
+        }
+        if (msg.type === 'guest_request') {
+          diagnostics.recordStage('S5_Approval', { peerJoinedReceivedByHost: true });
+        }
+        if (msg.type === 'join_result') {
+          diagnostics.recordStage('S5_Approval', { receivedByGuest: true });
+        }
+        
         this.emit({ type: msg.type as SignalingEventType, data: msg });
       } catch {
         console.error('[Signaling] Failed to parse message:', event.data);
@@ -231,6 +265,7 @@ export class SignalingClient {
     };
 
     this.ws.onclose = (event) => {
+      diagnostics.recordStage('S4_SignalingWS', { event: 'close', code: event.code, reason: event.reason });
       this.emit({
         type: 'ws_close',
         data: { code: event.code, reason: event.reason } as unknown as SignalingMessage,

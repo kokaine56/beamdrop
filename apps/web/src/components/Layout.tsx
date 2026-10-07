@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { DiagnosticsPanel } from './DiagnosticsPanel';
 
 export function Layout() {
   return (
@@ -62,6 +63,7 @@ export function Layout() {
           </AnimatePresence>
         </main>
       </div>
+      <DiagnosticsPanel />
     </div>
   );
 }
