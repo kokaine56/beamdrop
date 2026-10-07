@@ -116,9 +116,12 @@ class SessionOrchestrator {
 
     // Start WebRTC offer
     const store = useAppStore.getState();
+    const urlParams = new URLSearchParams(window.location.search);
+    const forceRelay = urlParams.get('relay') === '1';
+    
     webrtcManager.createOffer(
       store.iceServers,
-      store.settings.iceTransportPolicy as RTCIceTransportPolicy
+      forceRelay ? 'relay' : store.settings.iceTransportPolicy as RTCIceTransportPolicy
     ).catch(err => {
       console.error('[Session] Failed to create or send offer:', err);
       store.setError('Failed to establish WebRTC connection. ' + err.message);
@@ -191,10 +194,12 @@ class SessionOrchestrator {
           const data = event.data as { payload: string };
           // Forward encrypted signal to WebRTC manager
           this.setupWebRTCListeners(); // Ensure listeners are set up
+          const urlParams = new URLSearchParams(window.location.search);
+          const forceRelay = urlParams.get('relay') === '1';
           webrtcManager.handleSignal(
             data.payload,
             store.iceServers,
-            store.settings.iceTransportPolicy as RTCIceTransportPolicy
+            forceRelay ? 'relay' : store.settings.iceTransportPolicy as RTCIceTransportPolicy
           ).catch((err) => {
             console.error('[Session] handleSignal error:', err);
             store.setError('WebRTC negotiation failed');
