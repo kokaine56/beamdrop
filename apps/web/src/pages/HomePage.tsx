@@ -203,7 +203,7 @@ export function HomePage() {
         </div>
       ) : (
         /* ─── QR Display State ──────────────────────────────────────────── */
-        <QRCodeDisplay url={qrUrl} />
+        <QRCodeDisplay url={qrUrl} interfaceName={store.selectedInterface} />
       )}
 
       {/* Approval Modal */}

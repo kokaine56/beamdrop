@@ -11,7 +11,7 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "dev": "npm run dev --workspaces --parallel",
+    "dev": "concurrently \"npm run dev:web\" \"npm run dev:signaling\" \"npm run dev --workspace=@beamdrop/protocol\"",
     "dev:web": "npm run dev --workspace=@beamdrop/web",
     "dev:signaling": "npm run dev --workspace=@beamdrop/signaling",
     "build": "npm run build --workspaces",
@@ -22,6 +22,7 @@
     "test": "npm run test --workspaces"
   },
   "devDependencies": {
+    "concurrently": "^10.0.5",
     "puppeteer": "^25.12.0"
   }
 }

@@ -9,6 +9,7 @@ import { API_PREFIX } from '@beamdrop/protocol';
 import { CreateSessionRequestSchema } from '@beamdrop/protocol';
 import { createSession, getSessionCount, startCleanupInterval } from './sessions.js';
 import { handleWebSocketMessage, handleWebSocketClose } from './ws-handler.js';
+import os from 'os';
 
 // ─── Server Setup ───────────────────────────────────────────────────────────
 
@@ -48,6 +49,70 @@ app.get('/health', async () => {
 
 app.get('/healthz', async () => {
   return { status: 'ok' };
+});
+
+app.get(`${API_PREFIX}/network-info`, async () => {
+  const interfaces = os.networkInterfaces();
+  const addresses: { address: string; family: string; mac: string; internal: boolean; name: string }[] = [];
+  
+  for (const name of Object.keys(interfaces)) {
+    const iface = interfaces[name];
+    if (!iface) continue;
+    
+    for (const info of iface) {
+      if (info.family === 'IPv4' && !info.internal) {
+        addresses.push({ ...info, name });
+      }
+    }
+  }
+
+  // Filter out virtual adapters and known VPNs
+  const filtered = addresses.filter(a => {
+    const lowerName = a.name.toLowerCase();
+    return !lowerName.includes('veth') &&
+           !lowerName.includes('docker') &&
+           !lowerName.includes('wsl') &&
+           !lowerName.includes('virtual') &&
+           !lowerName.includes('vmware') &&
+           !lowerName.includes('hyper-v') &&
+           !lowerName.includes('tailscale') &&
+           !lowerName.includes('zerotier') &&
+           !lowerName.includes('vpn');
+  });
+
+  // Sort: USB/Tethering first, then Wi-Fi, then Ethernet, then others
+  filtered.sort((a, b) => {
+    const aName = a.name.toLowerCase();
+    const bName = b.name.toLowerCase();
+    
+    const aIsUsb = aName.includes('usb') || aName.includes('rndis') || aName.includes('tether');
+    const bIsUsb = bName.includes('usb') || bName.includes('rndis') || bName.includes('tether');
+    if (aIsUsb && !bIsUsb) return -1;
+    if (!aIsUsb && bIsUsb) return 1;
+
+    const aIsWifi = aName.includes('wi-fi') || aName.includes('wlan');
+    const bIsWifi = bName.includes('wi-fi') || bName.includes('wlan');
+    if (aIsWifi && !bIsWifi) return -1;
+    if (!aIsWifi && bIsWifi) return 1;
+
+    const aIsEth = aName.includes('ethernet') || aName.includes('eth');
+    const bIsEth = bName.includes('ethernet') || bName.includes('eth');
+    if (aIsEth && !bIsEth) return -1;
+    if (!aIsEth && bIsEth) return 1;
+
+    return 0;
+  });
+
+  const bestInterface = filtered.length > 0 ? filtered[0] : (addresses.length > 0 ? addresses[0] : { address: '127.0.0.1', name: 'localhost' });
+
+  // Provide available connections
+  const available = addresses.map(a => ({ name: a.name, ip: a.address }));
+
+  return {
+    lanIp: bestInterface.address,
+    selectedInterface: bestInterface.name,
+    available
+  };
 });
 
 /** Create a new session */
@@ -130,6 +195,59 @@ startCleanupInterval();
 try {
   await app.listen({ port: PORT, host: HOST });
   app.log.info(`BeamDrop server running on ${HOST}:${PORT}`);
+  
+  // Log available URLs for the user
+  console.log('\n🚀 BeamDrop is ready!');
+  console.log(`\n  Local:   http://localhost:${PORT}`);
+  
+  const interfaces = os.networkInterfaces();
+  const addresses: { ip: string; name: string }[] = [];
+  for (const name of Object.keys(interfaces)) {
+    const iface = interfaces[name];
+    if (!iface) continue;
+    for (const info of iface) {
+      if (info.family === 'IPv4' && !info.internal) {
+        addresses.push({ ip: info.address, name });
+      }
+    }
+  }
+  
+  const filtered = addresses.filter(a => {
+    const lower = a.name.toLowerCase();
+    return !lower.includes('veth') && !lower.includes('docker') &&
+           !lower.includes('wsl') && !lower.includes('virtual') &&
+           !lower.includes('vmware') && !lower.includes('hyper-v') &&
+           !lower.includes('tailscale') && !lower.includes('zerotier');
+  });
+
+  filtered.sort((a, b) => {
+    const aName = a.name.toLowerCase();
+    const bName = b.name.toLowerCase();
+    
+    const aIsUsb = aName.includes('usb') || aName.includes('rndis') || aName.includes('tether');
+    const bIsUsb = bName.includes('usb') || bName.includes('rndis') || bName.includes('tether');
+    if (aIsUsb && !bIsUsb) return -1;
+    if (!aIsUsb && bIsUsb) return 1;
+
+    const aIsWifi = aName.includes('wi-fi') || aName.includes('wlan');
+    const bIsWifi = bName.includes('wi-fi') || bName.includes('wlan');
+    if (aIsWifi && !bIsWifi) return -1;
+    if (!aIsWifi && bIsWifi) return 1;
+
+    const aIsEth = aName.includes('ethernet') || aName.includes('eth');
+    const bIsEth = bName.includes('ethernet') || bName.includes('eth');
+    if (aIsEth && !bIsEth) return -1;
+    if (!aIsEth && bIsEth) return 1;
+    return 0;
+  });
+
+  const bestIp = filtered.length > 0 ? filtered[0].ip : (addresses.length > 0 ? addresses[0].ip : null);
+  
+  if (bestIp) {
+    console.log(`  Network: http://${bestIp}:${PORT}`);
+    console.log(`  Interface: ${filtered.length > 0 ? filtered[0].name : addresses[0].name}`);
+  }
+  console.log('\n');
 } catch (err) {
   app.log.error(err);
   process.exit(1);

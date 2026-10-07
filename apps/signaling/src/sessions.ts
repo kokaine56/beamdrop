@@ -33,10 +33,7 @@ function getIceServers(): IceServerConfig[] {
   const turnUser = process.env.TURN_USERNAME;
   const turnCred = process.env.TURN_CREDENTIAL;
 
-  const servers: IceServerConfig[] = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-  ];
+  const servers: IceServerConfig[] = [];
 
   if (turnUrl && turnUser && turnCred) {
     servers.push({
@@ -44,9 +41,7 @@ function getIceServers(): IceServerConfig[] {
       username: turnUser,
       credential: turnCred,
     });
-  } else {
-    // Inject fallback public TURN server (OpenRelay) for testing
-    // to guarantee NAT traversal success if local firewall or symmetric NAT blocks STUN
+  } else if (process.env.USE_PUBLIC_TURN === 'true') {
     servers.push({
       urls: 'turn:openrelay.metered.ca:80',
       username: 'openrelayproject',
@@ -57,6 +52,13 @@ function getIceServers(): IceServerConfig[] {
       username: 'openrelayproject',
       credential: 'openrelayproject',
     });
+  }
+
+  // Only add public STUN if explicitly opted-in or internet is present.
+  // In offline USB tethering / LAN mode, empty ICE servers allows instantaneous host-to-host pairing
+  // without incurring DNS timeout errors (code 701) to Google STUN.
+  if (process.env.USE_PUBLIC_STUN === 'true') {
+    servers.push({ urls: 'stun:stun.l.google.com:19302' });
   }
 
   return servers;

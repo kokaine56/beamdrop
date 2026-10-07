@@ -128,15 +128,25 @@ async function handleGuestJoin(ws: WebSocket, raw: unknown): Promise<void> {
     return;
   }
 
-  // Hash the join token and compare
-  const encoder = new TextEncoder();
-  const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(joinToken));
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const joinTokenHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  // Check token
+  if (session.joinTokenHash.startsWith('UNHASHED:')) {
+    // Insecure local mode fallback
+    const expected = session.joinTokenHash.slice('UNHASHED:'.length);
+    if (expected !== joinToken) {
+      sendError(ws, 'E_INVALID_TOKEN', 'Invalid join token');
+      return;
+    }
+  } else {
+    // Hash the join token and compare
+    const encoder = new TextEncoder();
+    const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(joinToken));
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const joinTokenHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 
-  if (session.joinTokenHash !== joinTokenHash) {
-    sendError(ws, 'E_INVALID_TOKEN', 'Invalid join token');
-    return;
+    if (session.joinTokenHash !== joinTokenHash) {
+      sendError(ws, 'E_INVALID_TOKEN', 'Invalid join token');
+      return;
+    }
   }
 
   // Token valid — attach guest socket and notify host
@@ -144,12 +154,16 @@ async function handleGuestJoin(ws: WebSocket, raw: unknown): Promise<void> {
   socketContexts.set(ws, { sessionId, role: 'guest' });
   claimSession(session, deviceName);
 
+  const rawIp = (ws as any)._socket?.remoteAddress || '';
+  const guestIp = rawIp.replace(/^.*:/, '') || undefined;
+
   // Notify host about the guest request
   if (session.hostSocket?.readyState === 1) {
     sendJSON(session.hostSocket, {
       type: 'guest_request',
       ts: Date.now(),
       guestDeviceName: deviceName,
+      guestIp,
     });
   }
 }
@@ -179,6 +193,9 @@ function handleHostDecision(ws: WebSocket, raw: unknown): void {
 
   if (approved) {
     approveSession(session);
+    const rawGuestIp = (session.guestSocket as any)?._socket?.remoteAddress || '';
+    const guestClientIp = rawGuestIp.replace(/^.*:/, '') || undefined;
+
     // Send approval to guest with ICE server config
     if (session.guestSocket?.readyState === 1) {
       sendJSON(session.guestSocket, {
@@ -186,6 +203,7 @@ function handleHostDecision(ws: WebSocket, raw: unknown): void {
         ts: Date.now(),
         approved: true,
         iceServers: session.iceServers,
+        clientIp: guestClientIp,
       });
     }
   } else {

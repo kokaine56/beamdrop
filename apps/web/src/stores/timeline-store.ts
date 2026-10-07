@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { TransferState, TimelineItemType } from '@beamdrop/protocol';
+import { generateUUID } from '../core/crypto';
 
 // ─── Timeline Entry Types ───────────────────────────────────────────────────
 
@@ -78,7 +79,7 @@ export const useTimelineStore = create<TimelineState>((set) => ({
       entries: [
         ...state.entries,
         {
-          id: crypto.randomUUID(),
+          id: generateUUID(),
           type: 'system_event' as const,
           timestamp: Date.now(),
           direction: 'system' as const,

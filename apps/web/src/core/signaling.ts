@@ -50,6 +50,7 @@ export class SignalingClient {
   private signalingKey: CryptoKey | null = null;
   private _secret: Uint8Array | null = null;
   private _sessionId: string | null = null;
+  private queuedSignals: string[] = [];
 
   get sessionId(): string | null {
     return this._sessionId;
@@ -71,9 +72,23 @@ export class SignalingClient {
   }
 
   private emit(event: SignalingEvent): void {
+    if (event.type === 'signal' && this.listeners.size === 0) {
+      console.log('[Signaling] Queuing signal because no listeners are attached');
+      const payload = (event.data as { payload?: string }).payload;
+      if (payload) {
+        this.queuedSignals.push(payload);
+      }
+      return;
+    }
     for (const listener of this.listeners) {
       listener(event);
     }
+  }
+
+  flushQueuedSignals(): string[] {
+    const signals = [...this.queuedSignals];
+    this.queuedSignals = [];
+    return signals;
   }
 
   // ─── Host Flow: Create Session ────────────────────────────────────────
@@ -87,6 +102,8 @@ export class SignalingClient {
     iceServers: IceServerConfig[];
     secret: Uint8Array;
     hostToken: string;
+    selectedInterface?: string;
+    lanIp?: string;
   }> {
     // 1. Generate secret
     const secret = generateSecret();
@@ -121,9 +138,39 @@ export class SignalingClient {
     const data: CreateSessionResponse = await res.json();
     this._sessionId = data.sessionId;
 
-    // 5. Build QR URL: https://app/j/{sessionId}#{secret}
+    // 5. Build QR URL using LAN IP if possible
+    let qrOrigin = origin;
+    let selectedInterface = 'Local Network';
+    let lanIp: string | undefined;
+    try {
+      console.log(`[Signaling] Fetching network-info from ${baseUrl}${API_PREFIX}/network-info`);
+      const netInfoRes = await fetch(`${baseUrl}${API_PREFIX}/network-info`).catch((e) => {
+        console.error('[Signaling] Failed to fetch network-info:', e);
+        return null;
+      });
+      if (netInfoRes?.ok) {
+        const netInfo = await netInfoRes.json();
+        console.log('[Signaling] Received network-info:', netInfo);
+        if (netInfo.lanIp && netInfo.lanIp !== '127.0.0.1') {
+          lanIp = netInfo.lanIp;
+          const port = window.location.port ? `:${window.location.port}` : '';
+          qrOrigin = `${window.location.protocol}//${netInfo.lanIp}${port}`;
+          console.log(`[Signaling] Constructed qrOrigin: ${qrOrigin}`);
+        } else {
+          console.warn('[Signaling] lanIp is missing or 127.0.0.1');
+        }
+        if (netInfo.selectedInterface) {
+          selectedInterface = netInfo.selectedInterface;
+        }
+      } else {
+        console.warn(`[Signaling] network-info response not ok: ${netInfoRes?.status}`);
+      }
+    } catch (e) {
+      console.error('[Signaling] Error in network-info fetch:', e);
+    }
+
     const secretB64 = bytesToBase64Url(secret);
-    const qrUrl = `${origin}/j/${data.sessionId}#${secretB64}`;
+    const qrUrl = `${qrOrigin}/j/${data.sessionId}#${secretB64}`;
 
     try {
       const urlObj = new URL(qrUrl);
@@ -136,6 +183,8 @@ export class SignalingClient {
       iceServers: data.iceServers,
       secret,
       hostToken: data.hostToken,
+      selectedInterface,
+      lanIp,
     };
   }
 
@@ -211,8 +260,6 @@ export class SignalingClient {
   // ─── Send Encrypted Signal (SDP/ICE) ─────────────────────────────────
 
   async sendSignal(data: object): Promise<void> {
-    if (!this.signalingKey) throw new Error('Signaling key not derived');
-
     const plaintext = JSON.stringify(data);
     const encrypted = await encryptSignaling(this.signalingKey, plaintext);
 
@@ -225,7 +272,6 @@ export class SignalingClient {
 
   /** Decrypt a received signal payload */
   async decryptSignal(payload: string): Promise<unknown> {
-    if (!this.signalingKey) throw new Error('Signaling key not derived');
     const plaintext = await decryptSignaling(this.signalingKey, payload);
     return JSON.parse(plaintext);
   }
@@ -305,6 +351,7 @@ export class SignalingClient {
     this.signalingKey = null;
     this._secret = null;
     this._sessionId = null;
+    this.queuedSignals = [];
   }
 }
 

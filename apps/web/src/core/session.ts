@@ -8,6 +8,7 @@
 import { signalingClient } from './signaling';
 import { webrtcManager } from './webrtc';
 import { transferEngine } from './transfer';
+import { generateUUID } from './crypto';
 import { useAppStore } from '../stores/app-store';
 import { useTimelineStore } from '../stores/timeline-store';
 import type { FileOffer, PeerMessage, Hello, HelloAck, IceServerConfig } from '@beamdrop/protocol';
@@ -47,10 +48,6 @@ class SessionOrchestrator {
         }),
       }).then(r => r.json())).hostToken;
 
-      // Actually, the createSession already did the POST. Let's restructure.
-      // The signalingClient.createSession returns everything we need.
-      // We just need to connect the WS with the host token.
-
       this.setupSignalingListeners();
       signalingClient.connectAsHost(sessionId, hostToken);
 
@@ -72,8 +69,14 @@ class SessionOrchestrator {
 
       store.setSession(result.sessionId, result.hostToken, signalingClient.secretBase64 ?? '', result.iceServers);
       store.setRole('host');
-      store.setQrUrl(result.qrUrl);
+      store.setQrUrl(result.qrUrl, result.selectedInterface);
       store.setSessionState('created');
+
+      if (result.lanIp) {
+        webrtcManager.setMyIp(result.lanIp);
+      } else if (window.location.hostname && window.location.hostname !== 'localhost') {
+        webrtcManager.setMyIp(window.location.hostname);
+      }
 
       this.setupSignalingListeners();
       signalingClient.connectAsHost(result.sessionId, result.hostToken);
@@ -95,6 +98,10 @@ class SessionOrchestrator {
     try {
       store.setRole('guest');
       store.setSessionState('created');
+
+      if (window.location.hostname && window.location.hostname !== 'localhost') {
+        webrtcManager.setPeerIp(window.location.hostname);
+      }
 
       this.setupSignalingListeners();
       await signalingClient.connectAsGuest(sessionId, secretBase64, store.localDevice.name);
@@ -144,9 +151,8 @@ class SessionOrchestrator {
         store.setWebRTCState('failed');
         store.setSessionState('disconnected');
         store.setError('Connection timed out. Please check your network and try again.');
-        // Do not call this.disconnect() so the UI can show the error instead of silently resetting
       }
-    }, 30000); // 30 seconds to connect to allow for slow TURN gathering
+    }, 30000);
   }
 
   private setupSignalingListeners(): void {
@@ -162,14 +168,17 @@ class SessionOrchestrator {
           break;
 
         case 'guest_request': {
-          const data = event.data as { guestDeviceName: string };
+          const data = event.data as { guestDeviceName: string; guestIp?: string };
           store.setSessionState('claimed');
           store.setRemoteDevice({ name: data.guestDeviceName, capabilities: [] });
+          if (data.guestIp) {
+            webrtcManager.setPeerIp(data.guestIp);
+          }
           break;
         }
 
         case 'join_result': {
-          const data = event.data as { approved: boolean; iceServers?: IceServerConfig[]; reason?: string };
+          const data = event.data as { approved: boolean; iceServers?: IceServerConfig[]; reason?: string; clientIp?: string };
           if (data.approved) {
             if (data.iceServers) {
               store.setSession(
@@ -178,6 +187,12 @@ class SessionOrchestrator {
                 signalingClient.secretBase64 || store.secret || '',
                 data.iceServers
               );
+            }
+            if (data.clientIp) {
+              webrtcManager.setMyIp(data.clientIp);
+            }
+            if (window.location.hostname && window.location.hostname !== 'localhost') {
+              webrtcManager.setPeerIp(window.location.hostname);
             }
             store.setSessionState('approved');
             // Guest side — setup WebRTC listeners and wait for signals
@@ -378,7 +393,7 @@ class SessionOrchestrator {
   // ─── Send Text Message ──────────────────────────────────────────────
 
   sendText(text: string): void {
-    const messageId = crypto.randomUUID();
+    const messageId = generateUUID();
     webrtcManager.sendControlMessage({
       type: 'text_message',
       messageId,
@@ -397,7 +412,7 @@ class SessionOrchestrator {
   // ─── Send Sticker ──────────────────────────────────────────────────
 
   sendSticker(stickerId: string): void {
-    const messageId = crypto.randomUUID();
+    const messageId = generateUUID();
     webrtcManager.sendControlMessage({
       type: 'sticker',
       messageId,

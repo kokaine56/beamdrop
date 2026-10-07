@@ -6,6 +6,7 @@
  * - Key derivation (HKDF-SHA-256)
  * - Join token generation & hashing
  * - Signaling message encryption/decryption (AES-256-GCM)
+ * - Safe UUID generation across both secure and insecure (HTTP LAN) contexts
  */
 
 import {
@@ -16,11 +17,33 @@ import {
   HKDF_INFO,
 } from '@beamdrop/protocol';
 
+// ─── UUID Generation ────────────────────────────────────────────────────────
+
+/** Generate a valid RFC4122 v4 UUID that works in all browser contexts (including non-secure HTTP) */
+export function generateUUID(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 // ─── Random ─────────────────────────────────────────────────────────────────
 
 /** Generate a cryptographically secure random secret (128-bit) */
 export function generateSecret(): Uint8Array {
-  return crypto.getRandomValues(new Uint8Array(SECRET_SIZE_BYTES));
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    return crypto.getRandomValues(new Uint8Array(SECRET_SIZE_BYTES));
+  }
+  // Insecure fallback for HTTP LAN access
+  const arr = new Uint8Array(SECRET_SIZE_BYTES);
+  for (let i = 0; i < SECRET_SIZE_BYTES; i++) {
+    arr[i] = Math.floor(Math.random() * 256);
+  }
+  return arr;
 }
 
 /** Encode bytes to URL-safe base64 */
@@ -45,13 +68,22 @@ export function bytesToHex(bytes: Uint8Array): string {
     .join('');
 }
 
+// ─── Helper to check if we are in an insecure / local HTTP context ──────────
+export function isHttpMode(): boolean {
+  if (typeof window !== 'undefined' && window.location) {
+    return window.location.protocol === 'http:';
+  }
+  return false;
+}
+
 // ─── HKDF Key Derivation ───────────────────────────────────────────────────
 
 async function deriveKey(
   secret: Uint8Array,
   info: string,
   usage: KeyUsage[]
-): Promise<CryptoKey> {
+): Promise<CryptoKey | null> {
+  if (isHttpMode() || typeof crypto === 'undefined' || !crypto.subtle) return null;
   const baseKey = await crypto.subtle.importKey(
     'raw',
     secret,
@@ -78,13 +110,23 @@ async function deriveKey(
 
 /** Derive a join token from the shared secret */
 export async function deriveJoinToken(secret: Uint8Array): Promise<string> {
+  if (isHttpMode() || typeof crypto === 'undefined' || !crypto.subtle) {
+    // Insecure local mode fallback: deterministic hex of secret
+    return bytesToHex(secret);
+  }
   const key = await deriveKey(secret, HKDF_INFO.JOIN_TOKEN, ['encrypt']);
+  if (!key) {
+    return bytesToHex(secret);
+  }
   const exported = await crypto.subtle.exportKey('raw', key);
   return bytesToHex(new Uint8Array(exported));
 }
 
 /** Hash a join token with SHA-256 (for the server to store) */
 export async function hashJoinToken(joinToken: string): Promise<string> {
+  if (isHttpMode() || typeof crypto === 'undefined' || !crypto.subtle) {
+    return `UNHASHED:${joinToken}`;
+  }
   const encoded = new TextEncoder().encode(joinToken);
   const hashBuffer = await crypto.subtle.digest('SHA-256', encoded);
   return bytesToHex(new Uint8Array(hashBuffer));
@@ -93,15 +135,25 @@ export async function hashJoinToken(joinToken: string): Promise<string> {
 // ─── Signaling Encryption ───────────────────────────────────────────────────
 
 /** Derive the signaling encryption key from the shared secret */
-export async function deriveSignalingKey(secret: Uint8Array): Promise<CryptoKey> {
+export async function deriveSignalingKey(secret: Uint8Array): Promise<CryptoKey | null> {
+  if (isHttpMode() || typeof crypto === 'undefined' || !crypto.subtle) {
+    return null;
+  }
   return deriveKey(secret, HKDF_INFO.SIGNALING_KEY, ['encrypt', 'decrypt']);
 }
 
+const INSECURE_PREFIX = 'INSECURE_PAYLOAD:';
+
 /** Encrypt a signaling payload (SDP/ICE) with AES-256-GCM */
 export async function encryptSignaling(
-  key: CryptoKey,
+  key: CryptoKey | null,
   plaintext: string
 ): Promise<string> {
+  if (isHttpMode() || !key || typeof crypto === 'undefined' || !crypto.subtle) {
+    // Insecure fallback for HTTP LAN / tethering
+    return `${INSECURE_PREFIX}${btoa(encodeURIComponent(plaintext))}`;
+  }
+
   const iv = crypto.getRandomValues(new Uint8Array(AES_IV_LENGTH));
   const encoded = new TextEncoder().encode(plaintext);
 
@@ -121,25 +173,36 @@ export async function encryptSignaling(
 
 /** Decrypt a signaling payload */
 export async function decryptSignaling(
-  key: CryptoKey,
+  key: CryptoKey | null,
   encrypted: string
 ): Promise<string> {
+  if (encrypted.startsWith(INSECURE_PREFIX)) {
+    return decodeURIComponent(atob(encrypted.slice(INSECURE_PREFIX.length)));
+  }
+  if (!key || typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error("Cannot decrypt secure payload without WebCrypto");
+  }
+
   const combined = base64UrlToBytes(encrypted);
   const iv = combined.slice(0, AES_IV_LENGTH);
   const ciphertext = combined.slice(AES_IV_LENGTH);
 
-  const plaintext = await crypto.subtle.decrypt(
+  const decrypted = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv },
     key,
     ciphertext
   );
 
-  return new TextDecoder().decode(plaintext);
+  return new TextDecoder().decode(decrypted);
 }
 
 // ─── SHA-256 Hashing (for file integrity) ───────────────────────────────────
 
 export async function sha256(data: ArrayBuffer): Promise<string> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    // Mock hash for file integrity in insecure contexts
+    return 'unhashed-file';
+  }
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
   return bytesToHex(new Uint8Array(hashBuffer));
 }

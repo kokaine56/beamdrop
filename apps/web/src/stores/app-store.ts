@@ -20,6 +20,7 @@ interface AppState {
   role: PeerRole | null;
   qrUrl: string | null;
   iceServers: IceServerConfig[];
+  selectedInterface: string | null;
 
   // Connection
   connectionType: ConnectionType | null;
@@ -41,7 +42,7 @@ interface AppState {
   setSession: (sessionId: string, hostToken: string, secret: string, iceServers: IceServerConfig[]) => void;
   setSessionState: (state: SessionState) => void;
   setRole: (role: PeerRole) => void;
-  setQrUrl: (url: string) => void;
+  setQrUrl: (url: string, selectedInterface?: string) => void;
   setConnected: (connected: boolean, type?: ConnectionType) => void;
   setWebRTCState: (state: RTCPeerConnectionState | 'new') => void;
   setRemoteDevice: (device: DeviceInfo) => void;
@@ -87,6 +88,7 @@ export const useAppStore = create<AppState>((set) => ({
   role: null,
   qrUrl: null,
   iceServers: [],
+  selectedInterface: null,
 
   connectionType: null,
   isConnected: false,
@@ -111,7 +113,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   setRole: (role) => set({ role }),
 
-  setQrUrl: (qrUrl) => set({ qrUrl }),
+  setQrUrl: (qrUrl, selectedInterface) => set({ qrUrl, selectedInterface: selectedInterface ?? null }),
 
   setConnected: (isConnected, connectionType) =>
     set({
@@ -150,6 +152,7 @@ export const useAppStore = create<AppState>((set) => ({
       role: null,
       qrUrl: null,
       iceServers: [],
+      selectedInterface: null,
       connectionType: null,
       isConnected: false,
       webRTCState: 'new',

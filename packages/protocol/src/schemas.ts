@@ -61,6 +61,7 @@ export const GuestRequestSchema = z.object({
   type: z.literal('guest_request'),
   ts: z.number(),
   guestDeviceName: z.string(),
+  guestIp: z.string().optional(),
 });
 export type GuestRequest = z.infer<typeof GuestRequestSchema>;
 
@@ -80,6 +81,7 @@ export const JoinResultSchema = z.object({
   ts: z.number(),
   approved: z.boolean(),
   reason: z.string().optional(),
+  clientIp: z.string().optional(),
   iceServers: z.array(z.object({
     urls: z.union([z.string(), z.array(z.string())]),
     username: z.string().optional(),

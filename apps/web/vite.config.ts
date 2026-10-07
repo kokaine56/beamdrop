@@ -13,8 +13,10 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  clearScreen: false,
   server: {
     port: 5173,
+    host: true, // Listen on 0.0.0.0
     allowedHosts: true,
     proxy: {
       '/api': {

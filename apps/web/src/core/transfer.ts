@@ -19,6 +19,7 @@ import {
 } from '@beamdrop/protocol';
 import type { FileOffer, FileAccept, FileComplete, PeerMessage } from '@beamdrop/protocol';
 import { webrtcManager } from './webrtc';
+import { generateUUID } from './crypto';
 import { useTimelineStore } from '../stores/timeline-store';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -69,7 +70,7 @@ class TransferEngine {
     }
 
     this.sending++;
-    const transferId = crypto.randomUUID();
+    const transferId = generateUUID();
     const maxMessageSize = webrtcManager.peerConnection?.sctp?.maxMessageSize;
     const safeLimit = maxMessageSize && maxMessageSize > 0 ? maxMessageSize : 16384; // Fallback to 16 KiB
     const chunkSize = Math.min(DEFAULT_CHUNK_SIZE, safeLimit);
@@ -99,7 +100,7 @@ class TransferEngine {
 
     // Add to timeline
     useTimelineStore.getState().addEntry({
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       type: 'file_transfer',
       timestamp: Date.now(),
       direction: 'sent',
@@ -174,7 +175,7 @@ class TransferEngine {
 
     // Add to timeline
     useTimelineStore.getState().addEntry({
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       type: 'file_transfer',
       timestamp: Date.now(),
       direction: 'received',

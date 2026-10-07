@@ -8,6 +8,7 @@
  * - File data channels
  * - Connection state monitoring
  * - ICE restart
+ * - mDNS candidate unmasking for offline/USB tethering LAN
  */
 
 import {
@@ -17,6 +18,19 @@ import {
 import type { IceServerConfig, PeerMessage, Hello, HelloAck } from '@beamdrop/protocol';
 import { signalingClient } from './signaling';
 import { diagnostics } from './diagnostics';
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+/**
+ * Unmasks .local mDNS hostnames in WebRTC candidates and SDP descriptions.
+ * Modern browsers obfuscate local IP addresses using mDNS UUID.local hostnames.
+ * Across Android USB tethering or non-multicast networks, mDNS cannot be resolved,
+ * causing ICE connectivity checks to time out.
+ */
+function unmaskMdns(text: string, ip: string): string {
+  if (!ip || !text) return text;
+  return text.replace(/([0-9a-fA-F-]+|\w+)\.local/g, ip);
+}
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -48,6 +62,22 @@ export class WebRTCManager {
   private listeners = new Set<RTCListener>();
   private makingOffer = false;
   private pendingIceCandidates: RTCIceCandidateInit[] = [];
+  private myIp: string | null = null;
+  private peerIp: string | null = null;
+
+  setMyIp(ip: string): void {
+    if (ip && ip !== '127.0.0.1' && ip !== 'localhost') {
+      console.log(`[RTC] Set local IP for mDNS unmasking: ${ip}`);
+      this.myIp = ip;
+    }
+  }
+
+  setPeerIp(ip: string): void {
+    if (ip && ip !== '127.0.0.1' && ip !== 'localhost') {
+      console.log(`[RTC] Set peer IP for mDNS unmasking: ${ip}`);
+      this.peerIp = ip;
+    }
+  }
 
   get peerConnection(): RTCPeerConnection | null {
     return this.pc;
@@ -116,9 +146,14 @@ export class WebRTCManager {
     console.log('[RTC] sending offer');
     diagnostics.recordStage('S6_SignalExchange', { offersSent: 1 });
 
+    const sdpToSend = this.myIp ? unmaskMdns(offer.sdp || '', this.myIp) : offer.sdp;
+
     await signalingClient.sendSignal({
       type: 'sdp',
-      sdp: this.pc!.localDescription,
+      sdp: {
+        type: offer.type,
+        sdp: sdpToSend,
+      },
     });
   }
 
@@ -144,7 +179,11 @@ export class WebRTCManager {
 
     if (signal.type === 'sdp' && signal.sdp) {
       console.log(`[RTC] received ${signal.sdp.type}`);
-      const description = signal.sdp;
+      const description = { ...signal.sdp };
+      if (this.peerIp && description.sdp) {
+        description.sdp = unmaskMdns(description.sdp, this.peerIp);
+      }
+
       if (description.type === 'offer') {
           diagnostics.recordStage('S6_SignalExchange', { offersReceived: 1 });
       } else if (description.type === 'answer') {
@@ -180,19 +219,30 @@ export class WebRTCManager {
         await this.pc!.setLocalDescription(answer);
         console.log('[RTC] sending answer');
         diagnostics.recordStage('S6_SignalExchange', { answersSent: 1 });
+
+        const sdpToSend = this.myIp ? unmaskMdns(answer.sdp || '', this.myIp) : answer.sdp;
+
         await signalingClient.sendSignal({
           type: 'sdp',
-          sdp: this.pc!.localDescription,
+          sdp: {
+            type: answer.type,
+            sdp: sdpToSend,
+          },
         });
       }
     } else if (signal.type === 'ice' && signal.candidate) {
       console.log('[RTC] ICE candidate received');
       diagnostics.recordStage('S6_SignalExchange', { iceReceived: 1 });
+      let candidateInit: RTCIceCandidateInit = { ...signal.candidate };
+      if (this.peerIp && candidateInit.candidate?.includes('.local')) {
+        candidateInit.candidate = unmaskMdns(candidateInit.candidate, this.peerIp);
+      }
+
       if (!this.pc!.remoteDescription) {
-        this.pendingIceCandidates.push(signal.candidate);
+        this.pendingIceCandidates.push(candidateInit);
       } else {
         try {
-          await this.pc!.addIceCandidate(new RTCIceCandidate(signal.candidate));
+          await this.pc!.addIceCandidate(new RTCIceCandidate(candidateInit));
         } catch (err) {
           if (!this.makingOffer) {
             console.error('[WebRTC] Failed to add ICE candidate:', err);
@@ -269,12 +319,9 @@ export class WebRTCManager {
         iceTransportPolicy,
       });
     } catch (err) {
-      console.warn('[RTC] Failed to create RTCPeerConnection with provided ICE servers, falling back to basic STUN:', err);
+      console.warn('[RTC] Failed to create RTCPeerConnection with provided ICE servers, falling back to local host candidates:', err);
       this.pc = new RTCPeerConnection({
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:global.stun.twilio.com:3478' }
-        ],
+        iceServers: [],
         iceTransportPolicy: 'all',
       });
     }
@@ -285,9 +332,20 @@ export class WebRTCManager {
         console.log('[RTC] ICE candidate sent');
         diagnostics.recordStage('S7_ICE', { localCandidateType: event.candidate.candidate?.match(/typ (\w+)/)?.[1] || 'unknown' });
         diagnostics.recordStage('S6_SignalExchange', { iceSent: 1 });
+
+        let candidateStr = event.candidate.candidate;
+        if (this.myIp && candidateStr.includes('.local')) {
+          candidateStr = unmaskMdns(candidateStr, this.myIp);
+        }
+
         await signalingClient.sendSignal({
           type: 'ice',
-          candidate: event.candidate,
+          candidate: {
+            candidate: candidateStr,
+            sdpMid: event.candidate.sdpMid,
+            sdpMLineIndex: event.candidate.sdpMLineIndex,
+            usernameFragment: event.candidate.usernameFragment,
+          },
         });
       }
     };
@@ -421,9 +479,13 @@ export class WebRTCManager {
     this.pc.restartIce();
     const offer = await this.pc.createOffer({ iceRestart: true });
     await this.pc.setLocalDescription(offer);
+    const sdpToSend = this.myIp ? unmaskMdns(offer.sdp || '', this.myIp) : offer.sdp;
     await signalingClient.sendSignal({
       type: 'sdp',
-      sdp: this.pc!.localDescription,
+      sdp: {
+        type: offer.type,
+        sdp: sdpToSend,
+      },
     });
   }
 
@@ -441,6 +503,8 @@ export class WebRTCManager {
     this.pc?.close();
     this.pc = null;
     this.pendingIceCandidates = [];
+    this.myIp = null;
+    this.peerIp = null;
 
     this.listeners.clear();
   }
