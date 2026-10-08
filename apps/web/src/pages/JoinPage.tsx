@@ -1,188 +1,230 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { Card, Button, Stepper, type StepItem } from '../ui';
 import { useAppStore } from '../stores/app-store';
 import { sessionOrchestrator } from '../core/session';
+import { generateDiagnosticsText } from '../ui/diagnostics-helper';
+import { useToast } from '../ui/Toast';
+import { ArrowLeft, Copy, RefreshCw, ArrowUpDown } from 'lucide-react';
 
 export function JoinPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
-  const store = useAppStore();
-  const [status, setStatus] = useState<'connecting' | 'waiting' | 'denied' | 'error'>('connecting');
-  const mounted = useRef(false);
+  const { toast } = useToast();
+
+  // Reactive state from Zustand store
+  const isConnected = useAppStore((s) => s.isConnected);
+  const sessionState = useAppStore((s) => s.sessionState);
+  const remoteDevice = useAppStore((s) => s.remoteDevice);
+  const storeError = useAppStore((s) => s.error);
+
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [joinAttempted, setJoinAttempted] = useState(false);
+  const secretRef = useRef<string>('');
+  const hasMountedRef = useRef(false);
+
+  // Navigate to workspace immediately once connected
+  useEffect(() => {
+    if (isConnected) {
+      navigate('/', { replace: true });
+    }
+  }, [isConnected, navigate]);
+
+  const executeJoin = useCallback(async (sid: string, secret: string) => {
+    setLocalError(null);
+    setIsConnecting(true);
+    setJoinAttempted(false);
+
+    try {
+      useAppStore.getState().setRole('guest');
+      await sessionOrchestrator.joinSession(sid, secret);
+      setJoinAttempted(true);
+    } catch (err: any) {
+      setLocalError(err?.message || 'Could not reach server. Please check your network.');
+    } finally {
+      setIsConnecting(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (mounted.current) return;
-    mounted.current = true;
+    if (hasMountedRef.current) return;
+    hasMountedRef.current = true;
 
     if (!sessionId) {
-      useAppStore.getState().setError('Invalid session link');
-      setStatus('error');
+      setLocalError('Invalid session link.');
       return;
     }
 
-    // Extract secret from URL fragment
-    const fragment = window.location.hash.slice(1);
+    // Try reading secret from hash, query param, or sessionStorage
+    const urlParams = new URLSearchParams(window.location.search);
+    let fragment =
+      window.location.hash.slice(1) ||
+      urlParams.get('secret') ||
+      urlParams.get('s') ||
+      sessionStorage.getItem(`beamdrop_secret_${sessionId}`) ||
+      '';
+
     if (!fragment) {
-      useAppStore.getState().setError('Missing session secret');
-      setStatus('error');
+      setLocalError('Missing session security secret.');
       return;
     }
 
-    // Immediately clean the address bar
-    window.history.replaceState(
-      null,
-      '',
-      window.location.pathname + window.location.search
-    );
+    secretRef.current = fragment;
+    try {
+      sessionStorage.setItem(`beamdrop_secret_${sessionId}`, fragment);
+      // Clean hash from URL for privacy while keeping secret cached
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {
+      // Ignore storage/history exceptions
+    }
 
-    useAppStore.getState().setRole('guest');
+    executeJoin(sessionId, fragment);
+  }, [sessionId, executeJoin]);
 
-    // Setup listeners before connecting
-    const unsub = useAppStore.subscribe((state) => {
-      if (state.sessionState === 'approved') {
-        setStatus('waiting');
-        navigate('/session');
-      } else if (state.sessionState === 'denied') {
-        setStatus('denied');
-      } else if (state.error) {
-        setStatus('error');
-      }
-    });
+  const handleCopyDiagnostics = async () => {
+    try {
+      const text = generateDiagnosticsText();
+      await navigator.clipboard.writeText(text);
+      toast({ message: 'Diagnostics copied to clipboard', type: 'success' });
+    } catch {
+      toast({ message: 'Failed to copy diagnostics', type: 'error' });
+    }
+  };
 
-    const join = async () => {
-      try {
-        await sessionOrchestrator.joinSession(
-          sessionId,
-          fragment
-        );
-        setStatus('waiting');
-      } catch (err) {
-        // Error handled in store
-        setStatus('error');
-      }
-    };
+  const handleRetry = () => {
+    const secret = secretRef.current || sessionStorage.getItem(`beamdrop_secret_${sessionId}`);
+    if (sessionId && secret) {
+      executeJoin(sessionId, secret);
+    }
+  };
 
-    join();
+  // Derive active stage reactively from session state
+  let currentStage: 1 | 2 | 3 | 4 = 1;
+  if (isConnected || sessionState === 'approved') {
+    currentStage = 4;
+  } else if (sessionState === 'claimed' || joinAttempted) {
+    currentStage = 3;
+  } else if (isConnecting) {
+    currentStage = 2;
+  } else {
+    currentStage = 1;
+  }
 
-    return () => {
-      unsub();
-    };
-  }, [sessionId, navigate]);
+  const hostDeviceName = remoteDevice?.name || 'host';
+  const errorMessage =
+    localError ||
+    (sessionState === 'denied'
+      ? storeError || 'The connection request was declined by the host.'
+      : storeError);
+
+  // Build steps array for the Stepper component
+  const steps: StepItem[] = [
+    {
+      id: 'step-1',
+      label: 'Reaching server',
+      description: currentStage === 1 && !errorMessage ? 'Connecting to local signaling hub…' : undefined,
+      state: errorMessage && currentStage === 1 ? 'error' : currentStage > 1 ? 'completed' : 'current',
+    },
+    {
+      id: 'step-2',
+      label: 'Joining session',
+      description: currentStage === 2 && !errorMessage ? 'Verifying session token…' : undefined,
+      state: errorMessage && currentStage === 2 ? 'error' : currentStage > 2 ? 'completed' : currentStage === 2 ? 'current' : 'pending',
+    },
+    {
+      id: 'step-3',
+      label: `Waiting for ${hostDeviceName} to approve`,
+      description: currentStage === 3 && !errorMessage ? 'Please accept the prompt on the host device.' : undefined,
+      state: errorMessage && currentStage === 3 ? 'error' : currentStage > 3 ? 'completed' : currentStage === 3 ? 'current' : 'pending',
+    },
+    {
+      id: 'step-4',
+      label: 'Connecting securely',
+      description: currentStage === 4 && !errorMessage ? 'Establishing direct peer-to-peer data channel…' : undefined,
+      state: errorMessage && currentStage === 4 ? 'error' : currentStage === 4 ? 'current' : 'pending',
+    },
+  ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.4 }}
-      className="flex flex-col items-center justify-center px-6"
-      style={{ minHeight: 'calc(100vh - 80px)' }}
-    >
-      <div className="glass-card-static p-10 text-center max-w-sm w-full">
-        {status === 'connecting' && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex flex-col items-center gap-4"
-          >
-            <div className="relative w-16 h-16">
-              <div
-                className="absolute inset-0 rounded-full animate-spin"
-                style={{
-                  border: '3px solid rgba(99, 102, 241, 0.1)',
-                  borderTopColor: '#6366F1',
+    <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center p-4 bg-[var(--bg)] select-none">
+      <Card padding="lg" className="w-full max-w-[420px] shadow-2xl border-[var(--border)]">
+        {/* Header with App Logo */}
+        <div className="flex items-center gap-2.5 pb-5 mb-5 border-b border-[var(--border)]">
+          <div className="w-6 h-6 rounded-[var(--r-sm)] bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--accent)] flex items-center justify-center">
+            <ArrowUpDown size={14} strokeWidth={2.4} />
+          </div>
+          <div>
+            <h1 className="text-[16px] font-semibold text-[var(--text)] leading-none">
+              Joining Session
+            </h1>
+            <p className="text-[12px] text-[var(--text-muted)] mt-1">
+              Establishing peer-to-peer link
+            </p>
+          </div>
+        </div>
+
+        {/* Stepper Display */}
+        <div className="py-2">
+          <Stepper steps={steps} />
+        </div>
+
+        {/* Error Details if Present */}
+        {errorMessage && (
+          <div className="mt-5 p-3.5 bg-[var(--danger)]/10 border border-[var(--danger)]/25 rounded-[var(--r-md)] text-[13px] text-[var(--danger)] leading-relaxed animate-in fade-in">
+            <p className="font-semibold mb-0.5">Connection Failed</p>
+            <p className="text-[12px] opacity-90">{errorMessage}</p>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="mt-6 pt-4 border-t border-[var(--border)] flex flex-col gap-2">
+          {errorMessage ? (
+            <>
+              <Button
+                variant="primary"
+                fullWidth
+                icon={<RefreshCw size={14} />}
+                onClick={handleRetry}
+              >
+                Try again
+              </Button>
+              <Button
+                variant="secondary"
+                fullWidth
+                icon={<Copy size={14} />}
+                onClick={handleCopyDiagnostics}
+              >
+                Copy diagnostics
+              </Button>
+              <Button
+                variant="ghost"
+                fullWidth
+                icon={<ArrowLeft size={14} />}
+                onClick={() => {
+                  sessionOrchestrator.disconnect();
+                  navigate('/');
                 }}
-              />
-              <div className="absolute inset-2 rounded-full" style={{ background: 'rgba(99, 102, 241, 0.1)' }} />
-            </div>
-            <h2 className="text-xl font-semibold" style={{ color: '#F1F2F4' }}>
-              Connecting...
-            </h2>
-            <p className="text-sm" style={{ color: '#8B8F9A' }}>
-              Establishing secure connection
-            </p>
-          </motion.div>
-        )}
-
-        {status === 'waiting' && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex flex-col items-center gap-4"
-          >
-            <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.2)' }}>
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="10" stroke="#FBBF24" strokeWidth="1.5"/>
-                <path d="M12 8V12" stroke="#FBBF24" strokeWidth="1.5" strokeLinecap="round"/>
-                <circle cx="12" cy="15" r="0.5" fill="#FBBF24" stroke="#FBBF24"/>
-              </svg>
-            </div>
-            <h2 className="text-xl font-semibold" style={{ color: '#F1F2F4' }}>
-              Waiting for approval
-            </h2>
-            <p className="text-sm" style={{ color: '#8B8F9A' }}>
-              The host needs to approve your connection
-            </p>
-          </motion.div>
-        )}
-
-        {status === 'denied' && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex flex-col items-center gap-4"
-          >
-            <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: 'rgba(248, 113, 113, 0.1)', border: '1px solid rgba(248, 113, 113, 0.2)' }}>
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="10" stroke="#F87171" strokeWidth="1.5"/>
-                <path d="M15 9L9 15" stroke="#F87171" strokeWidth="1.5" strokeLinecap="round"/>
-                <path d="M9 9L15 15" stroke="#F87171" strokeWidth="1.5" strokeLinecap="round"/>
-              </svg>
-            </div>
-            <h2 className="text-xl font-semibold" style={{ color: '#F1F2F4' }}>
-              Connection denied
-            </h2>
-            <p className="text-sm" style={{ color: '#8B8F9A' }}>
-              {store.error ?? 'The host declined the connection'}
-            </p>
-            <button
-              onClick={() => navigate('/')}
-              className="btn-secondary mt-4"
+              >
+                Return to home
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              fullWidth
+              icon={<ArrowLeft size={14} />}
+              onClick={() => {
+                sessionOrchestrator.disconnect();
+                navigate('/');
+              }}
             >
-              Go back
-            </button>
-          </motion.div>
-        )}
-
-        {status === 'error' && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex flex-col items-center gap-4"
-          >
-            <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: 'rgba(248, 113, 113, 0.1)', border: '1px solid rgba(248, 113, 113, 0.2)' }}>
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 9V13" stroke="#F87171" strokeWidth="1.5" strokeLinecap="round"/>
-                <circle cx="12" cy="16" r="0.5" fill="#F87171" stroke="#F87171"/>
-                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="#F87171" strokeWidth="1.5"/>
-              </svg>
-            </div>
-            <h2 className="text-xl font-semibold" style={{ color: '#F1F2F4' }}>
-              Connection failed
-            </h2>
-            <p className="text-sm" style={{ color: '#8B8F9A' }}>
-              {store.error ?? 'Something went wrong'}
-            </p>
-            <button
-              onClick={() => navigate('/')}
-              className="btn-secondary mt-4"
-            >
-              Go back
-            </button>
-          </motion.div>
-        )}
-      </div>
-    </motion.div>
+              Cancel
+            </Button>
+          )}
+        </div>
+      </Card>
+    </div>
   );
 }

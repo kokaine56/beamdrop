@@ -41,7 +41,7 @@ function getIceServers(): IceServerConfig[] {
       username: turnUser,
       credential: turnCred,
     });
-  } else if (process.env.USE_PUBLIC_TURN === 'true') {
+  } else if (process.env.USE_PUBLIC_TURN !== 'false') {
     servers.push({
       urls: 'turn:openrelay.metered.ca:80',
       username: 'openrelayproject',
@@ -54,10 +54,9 @@ function getIceServers(): IceServerConfig[] {
     });
   }
 
-  // Only add public STUN if explicitly opted-in or internet is present.
-  // In offline USB tethering / LAN mode, empty ICE servers allows instantaneous host-to-host pairing
-  // without incurring DNS timeout errors (code 701) to Google STUN.
-  if (process.env.USE_PUBLIC_STUN === 'true') {
+  // Provide public Google STUN by default for NAT hole punching and resolving reflexive candidates.
+  // Can be explicitly disabled with USE_PUBLIC_STUN=false for strict airgapped/offline networks.
+  if (process.env.USE_PUBLIC_STUN !== 'false') {
     servers.push({ urls: 'stun:stun.l.google.com:19302' });
   }
 

@@ -1,0 +1,41 @@
+{
+  "label": "v2-verify-final",
+  "cmd": "verify",
+  "checks": {
+    "hash-verify-32mb": {
+      "ok": true,
+      "detail": "sha256 b1ef2080b7d65133…"
+    },
+    "text-latency-during-transfer": {
+      "ok": false,
+      "detail": "700 ms"
+    },
+    "cancel-then-recover": {
+      "ok": true,
+      "detail": ""
+    },
+    "1000-small-files": {
+      "ok": true,
+      "detail": "118.3 s"
+    },
+    "receiver-heap-under-300MB": {
+      "ok": true,
+      "detail": "91 MB"
+    },
+    "1gb-hash-verify": {
+      "ok": true,
+      "detail": "12.5 MB/s, sha ddfe524c61a132b5…"
+    },
+    "1gb-heap-under-300MB": {
+      "ok": true,
+      "detail": "96 MB"
+    }
+  },
+  "ts": "2026-10-08T11:49:35.580Z",
+  "receiverHeapMB": 91,
+  "gb1": {
+    "ms": 82026,
+    "mbps": 12.5,
+    "heapMB": 96
+  }
+}

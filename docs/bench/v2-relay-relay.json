@@ -1,0 +1,8 @@
+{
+  "label": "v2-relay",
+  "cmd": "relay",
+  "sizeMB": 64,
+  "ts": "2026-10-08T12:05:38.912Z",
+  "connected": false,
+  "reason": "Timed out waiting for both sides to connect"
+}

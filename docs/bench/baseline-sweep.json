@@ -1,0 +1,37 @@
+{
+  "label": "baseline",
+  "cmd": "sweep",
+  "sizeMB": 64,
+  "points": [
+    {
+      "chunkKiB": 16,
+      "txMbps": 15.08,
+      "rxMbps": 15.08,
+      "sendMs": 4049
+    },
+    {
+      "chunkKiB": 32,
+      "txMbps": 16.85,
+      "rxMbps": 16.85,
+      "sendMs": 3590
+    },
+    {
+      "chunkKiB": 64,
+      "txMbps": 16.7,
+      "rxMbps": 16.7,
+      "sendMs": 3655
+    },
+    {
+      "chunkKiB": 128,
+      "txMbps": 16.88,
+      "rxMbps": 16.88,
+      "sendMs": 3592
+    },
+    {
+      "chunkKiB": 256,
+      "txMbps": 17.03,
+      "rxMbps": 17.03,
+      "sendMs": 3233
+    }
+  ]
+}

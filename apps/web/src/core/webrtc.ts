@@ -5,7 +5,7 @@
  * - SDP offer/answer exchange (encrypted via signaling)
  * - ICE candidate gathering and relay
  * - Control data channel (hello/hello_ack)
- * - File data channels
+ * - Parallel striped file data channels (multi-channel throughput)
  * - Connection state monitoring
  * - ICE restart
  * - mDNS candidate unmasking for offline/USB tethering LAN
@@ -34,6 +34,14 @@ function unmaskMdns(text: string, ip: string): string {
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
+/**
+ * SCTP data-channel creation options. The TS DOM lib predates RTCDataChannelInit.priority,
+ * though Chromium supports it at runtime (used to keep control/text ahead of file data).
+ */
+type DataChannelInitWithPriority = RTCDataChannelInit & { priority?: 'very-low' | 'low' | 'medium' | 'high' };
+
+const orderedInit = (init: DataChannelInitWithPriority): RTCDataChannelInit => ({ ...init } as RTCDataChannelInit);
+
 export type RTCEventType =
   | 'control_open'
   | 'control_message'
@@ -41,8 +49,12 @@ export type RTCEventType =
   | 'file_channel_open'
   | 'file_channel_message'
   | 'file_channel_close'
+  | 'bench_channel_open'
+  | 'bench_channel_message'
   | 'connection_state_change'
   | 'ice_state_change';
+
+export const BENCH_CHANNEL_PREFIX = 'beamdrop-bench-';
 
 export interface RTCEvent {
   type: RTCEventType;
@@ -58,7 +70,8 @@ type RTCListener = (event: RTCEvent) => void;
 export class WebRTCManager {
   private pc: RTCPeerConnection | null = null;
   private controlChannel: RTCDataChannel | null = null;
-  private fileChannels = new Map<string, RTCDataChannel>();
+  private fileChannels = new Map<string, RTCDataChannel[]>();
+  private benchChannels = new Map<string, RTCDataChannel>();
   private listeners = new Set<RTCListener>();
   private makingOffer = false;
   private pendingIceCandidates: RTCIceCandidateInit[] = [];
@@ -130,9 +143,10 @@ export class WebRTCManager {
 
     // Create control data channel
     console.log('[RTC] create control channel');
-    this.controlChannel = this.pc!.createDataChannel(CHANNEL_LABELS.CONTROL, {
-      ordered: true,
-    });
+    this.controlChannel = this.pc!.createDataChannel(
+      CHANNEL_LABELS.CONTROL,
+      orderedInit({ ordered: true, priority: 'high' })
+    );
     this.setupControlChannel(this.controlChannel);
 
     // Create and send offer
@@ -185,9 +199,9 @@ export class WebRTCManager {
       }
 
       if (description.type === 'offer') {
-          diagnostics.recordStage('S6_SignalExchange', { offersReceived: 1 });
+        diagnostics.recordStage('S6_SignalExchange', { offersReceived: 1 });
       } else if (description.type === 'answer') {
-          diagnostics.recordStage('S6_SignalExchange', { answersReceived: 1 });
+        diagnostics.recordStage('S6_SignalExchange', { answersReceived: 1 });
       }
 
       const offerCollision =
@@ -280,29 +294,100 @@ export class WebRTCManager {
     } as HelloAck);
   }
 
-  // ─── File Data Channels ──────────────────────────────────────────────
+  // ─── File Data Channels (Striped Multi-Channel) ──────────────────────
 
-  createFileChannel(transferId: string): RTCDataChannel {
-    const label = `${CHANNEL_LABELS.FILE_PREFIX}${transferId}`;
-    const channel = this.pc!.createDataChannel(label, {
-      ordered: true,
-    });
-    channel.binaryType = 'arraybuffer';
-    this.fileChannels.set(transferId, channel);
-    this.setupFileChannel(channel, transferId);
-    return channel;
+  /**
+   * Create parallel striped data channels for maximum throughput.
+   * ordered: false prevents SCTP head-of-line blocking over Wi-Fi; low
+   * priority keeps latency-critical control/text messages ahead of file data.
+   */
+  createFileChannels(transferId: string, count: number = 2): RTCDataChannel[] {
+    const channels: RTCDataChannel[] = [];
+    for (let i = 0; i < count; i++) {
+      const label = `${CHANNEL_LABELS.FILE_PREFIX}${transferId}_ch${i}`;
+      const channel = this.pc!.createDataChannel(
+        label,
+        orderedInit({ ordered: false, priority: 'low' })
+      );
+      channel.binaryType = 'arraybuffer';
+      this.setupFileChannel(channel, transferId);
+      channels.push(channel);
+    }
+    this.fileChannels.set(transferId, channels);
+    return channels;
   }
 
-  getFileChannel(transferId: string): RTCDataChannel | undefined {
+  createFileChannel(transferId: string): RTCDataChannel {
+    const existing = this.fileChannels.get(transferId);
+    if (existing && existing.length > 0) return existing[0];
+    return this.createFileChannels(transferId, 2)[0];
+  }
+
+  getFileChannels(transferId: string): RTCDataChannel[] | undefined {
     return this.fileChannels.get(transferId);
   }
 
-  closeFileChannel(transferId: string): void {
-    const channel = this.fileChannels.get(transferId);
-    if (channel) {
-      channel.close();
+  getFileChannel(transferId: string): RTCDataChannel | undefined {
+    return this.fileChannels.get(transferId)?.[0];
+  }
+
+  /** All open file channel lists (for metrics sampling). */
+  allFileChannels(): RTCDataChannel[][] {
+    return Array.from(this.fileChannels.values());
+  }
+
+  // ─── Benchmark Data Channel ─────────────────────────────────────────
+
+  /** Create a benchmark data channel (Settings → Advanced speed tests). */
+  createBenchChannel(testId: string): RTCDataChannel {
+    const existing = this.benchChannels.get(testId);
+    if (existing && existing.readyState !== 'closed') return existing;
+    const channel = this.pc!.createDataChannel(BENCH_CHANNEL_PREFIX + testId, {
+      ordered: false,
+    });
+    channel.binaryType = 'arraybuffer';
+    this.setupBenchChannel(channel, testId);
+    this.benchChannels.set(testId, channel);
+    return channel;
+  }
+
+  getBenchChannel(testId: string): RTCDataChannel | undefined {
+    return this.benchChannels.get(testId);
+  }
+
+  private setupBenchChannel(channel: RTCDataChannel, testId: string): void {
+    const handleOpen = () => {
+      this.emit({ type: 'bench_channel_open', channel, channelLabel: testId });
+    };
+    if (channel.readyState === 'open') {
+      handleOpen();
+    } else {
+      channel.onopen = handleOpen;
+    }
+    channel.onmessage = (event) => {
+      this.emit({ type: 'bench_channel_message', data: event.data, channelLabel: testId });
+    };
+    channel.onclose = () => {
+      if (this.benchChannels.get(testId) === channel) this.benchChannels.delete(testId);
+    };
+  }
+
+  closeFileChannels(transferId: string): void {
+    const channels = this.fileChannels.get(transferId);
+    if (channels) {
+      for (const channel of channels) {
+        try {
+          channel.close();
+        } catch {
+          // ignore
+        }
+      }
       this.fileChannels.delete(transferId);
     }
+  }
+
+  closeFileChannel(transferId: string): void {
+    this.closeFileChannels(transferId);
   }
 
   // ─── Internal Setup ──────────────────────────────────────────────────
@@ -351,7 +436,7 @@ export class WebRTCManager {
     };
     
     this.pc.onicecandidateerror = (event: any) => {
-        diagnostics.recordStage('S7_ICE', { error: `code:${event.errorCode} text:${event.errorText} url:${event.url}` });
+      diagnostics.recordStage('S7_ICE', { error: `code:${event.errorCode} text:${event.errorText} url:${event.url}` });
     };
 
     // Connection state monitoring
@@ -359,8 +444,8 @@ export class WebRTCManager {
       console.log(`[RTC] connection state: ${this.pc?.connectionState}`);
       diagnostics.recordStage('S7_ICE', { transition: `connection:${this.pc?.connectionState}` });
       if (this.pc?.connectionState === 'connected') {
-          this.getConnectionType().then(t => diagnostics.recordStage('S9_SelectedPath', { type: t }));
-          diagnostics.recordStage('S8_DataChannel', { maxSctpMessageSize: this.pc?.sctp?.maxMessageSize });
+        this.getConnectionType().then(t => diagnostics.recordStage('S9_SelectedPath', { type: t }));
+        diagnostics.recordStage('S8_DataChannel', { maxSctpMessageSize: this.pc?.sctp?.maxMessageSize });
       }
       this.emit({
         type: 'connection_state_change',
@@ -395,15 +480,23 @@ export class WebRTCManager {
         this.controlChannel = channel;
         this.setupControlChannel(channel);
       } else if (channel.label.startsWith(CHANNEL_LABELS.FILE_PREFIX)) {
-        const transferId = channel.label.slice(CHANNEL_LABELS.FILE_PREFIX.length);
+        const rawId = channel.label.slice(CHANNEL_LABELS.FILE_PREFIX.length);
+        const transferId = rawId.split('_ch')[0];
         channel.binaryType = 'arraybuffer';
-        this.fileChannels.set(transferId, channel);
+        const list = this.fileChannels.get(transferId) || [];
+        list.push(channel);
+        this.fileChannels.set(transferId, list);
         this.setupFileChannel(channel, transferId);
         this.emit({
           type: 'file_channel_open',
           channel,
           channelLabel: transferId,
         });
+      } else if (channel.label.startsWith(BENCH_CHANNEL_PREFIX)) {
+        const testId = channel.label.slice(BENCH_CHANNEL_PREFIX.length);
+        channel.binaryType = 'arraybuffer';
+        this.benchChannels.set(testId, channel);
+        this.setupBenchChannel(channel, testId);
       }
     };
   }
@@ -464,7 +557,15 @@ export class WebRTCManager {
     };
 
     channel.onclose = () => {
-      this.fileChannels.delete(transferId);
+      const list = this.fileChannels.get(transferId);
+      if (list) {
+        const remaining = list.filter((c) => c !== channel);
+        if (remaining.length === 0) {
+          this.fileChannels.delete(transferId);
+        } else {
+          this.fileChannels.set(transferId, remaining);
+        }
+      }
       this.emit({
         type: 'file_channel_close',
         channelLabel: transferId,
@@ -492,10 +593,25 @@ export class WebRTCManager {
   // ─── Cleanup ──────────────────────────────────────────────────────────
 
   disconnect(): void {
-    for (const channel of this.fileChannels.values()) {
-      channel.close();
+    for (const channels of this.fileChannels.values()) {
+      for (const channel of channels) {
+        try {
+          channel.close();
+        } catch {
+          // ignore
+        }
+      }
     }
     this.fileChannels.clear();
+
+    for (const channel of this.benchChannels.values()) {
+      try {
+        channel.close();
+      } catch {
+        // ignore
+      }
+    }
+    this.benchChannels.clear();
 
     this.controlChannel?.close();
     this.controlChannel = null;

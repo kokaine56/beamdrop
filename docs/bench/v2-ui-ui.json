@@ -1,0 +1,200 @@
+{
+  "label": "v2-ui",
+  "cmd": "ui",
+  "sizeMB": 64,
+  "points": [
+    {
+      "point": "80",
+      "txMbps": 11.73,
+      "rxMbps": 12.21,
+      "sendMs": 5457,
+      "ttfbMs": 214,
+      "sha256": "486abbe3136f36a0db97ea4ac8bde160ca34f7f8fee8129dd42ec9cca4c9da89",
+      "hostHeapMB": 42,
+      "guestHeapMB": 20,
+      "cpu": {
+        "host": {
+          "taskMs": 925,
+          "scriptMs": 516,
+          "layoutMs": 19,
+          "styleMs": 5,
+          "compileMs": 0
+        },
+        "guest": {
+          "taskMs": 2696,
+          "scriptMs": 1013,
+          "layoutMs": 302,
+          "styleMs": 295,
+          "compileMs": 0
+        }
+      },
+      "senderTotals": {
+        "sentBytes": 67112964,
+        "recvBytes": 0,
+        "readMs": 241,
+        "hashMs": 670,
+        "hashBytes": 67108864,
+        "writeMs": 0,
+        "writeBytes": 0,
+        "enqueueWaitMs": 3850,
+        "creditWaitMs": 2692,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 12,
+        "bufferedAvgBytes": 9824734,
+        "bufferedEmptyPct": 2,
+        "bufferedHighPct": 64,
+        "bufferedSamples": 53
+      },
+      "receiverTotals": {
+        "sentBytes": 0,
+        "recvBytes": 67112964,
+        "readMs": 0,
+        "hashMs": 413,
+        "hashBytes": 67108864,
+        "writeMs": 153,
+        "writeBytes": 67104768,
+        "enqueueWaitMs": 0,
+        "creditWaitMs": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 63,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 100,
+        "bufferedHighPct": 0,
+        "bufferedSamples": 52
+      },
+      "rttMs": 27,
+      "candidateType": null
+    },
+    {
+      "point": "250",
+      "txMbps": 9.81,
+      "rxMbps": 9.98,
+      "sendMs": 6524,
+      "ttfbMs": 117,
+      "sha256": "62d9641e8cac1b1d5c1e46f4aaaad20013a17ae551bb05c311c08be06882b259",
+      "hostHeapMB": 73,
+      "guestHeapMB": 18,
+      "cpu": {
+        "host": {
+          "taskMs": 883,
+          "scriptMs": 392,
+          "layoutMs": 2,
+          "styleMs": 1,
+          "compileMs": 0
+        },
+        "guest": {
+          "taskMs": 2402,
+          "scriptMs": 539,
+          "layoutMs": 315,
+          "styleMs": 354,
+          "compileMs": 0
+        }
+      },
+      "senderTotals": {
+        "sentBytes": 67112964,
+        "recvBytes": 0,
+        "readMs": 252,
+        "hashMs": 655,
+        "hashBytes": 67108864,
+        "writeMs": 0,
+        "writeBytes": 0,
+        "enqueueWaitMs": 4854,
+        "creditWaitMs": 3696,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 6,
+        "bufferedAvgBytes": 9853973,
+        "bufferedEmptyPct": 0,
+        "bufferedHighPct": 63,
+        "bufferedSamples": 64
+      },
+      "receiverTotals": {
+        "sentBytes": 0,
+        "recvBytes": 67112964,
+        "readMs": 0,
+        "hashMs": 421,
+        "hashBytes": 67108864,
+        "writeMs": 170,
+        "writeBytes": 67108864,
+        "enqueueWaitMs": 0,
+        "creditWaitMs": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 25,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 100,
+        "bufferedHighPct": 0,
+        "bufferedSamples": 65
+      },
+      "rttMs": 28,
+      "candidateType": null
+    },
+    {
+      "point": "500",
+      "txMbps": 13.79,
+      "rxMbps": 14.15,
+      "sendMs": 4641,
+      "ttfbMs": 116,
+      "sha256": "f6a48f1e5fd611fbc8b6f11f5995bf34630bd7ad07ef66c681504ecfabf6771e",
+      "hostHeapMB": 71,
+      "guestHeapMB": 20,
+      "cpu": {
+        "host": {
+          "taskMs": 459,
+          "scriptMs": 212,
+          "layoutMs": 1,
+          "styleMs": 1,
+          "compileMs": 0
+        },
+        "guest": {
+          "taskMs": 872,
+          "scriptMs": 233,
+          "layoutMs": 109,
+          "styleMs": 106,
+          "compileMs": 0
+        }
+      },
+      "senderTotals": {
+        "sentBytes": 67112964,
+        "recvBytes": 0,
+        "readMs": 186,
+        "hashMs": 501,
+        "hashBytes": 67108864,
+        "writeMs": 0,
+        "writeBytes": 0,
+        "enqueueWaitMs": 3261,
+        "creditWaitMs": 3157,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 5,
+        "bufferedAvgBytes": 9874606,
+        "bufferedEmptyPct": 2,
+        "bufferedHighPct": 62,
+        "bufferedSamples": 45
+      },
+      "receiverTotals": {
+        "sentBytes": 0,
+        "recvBytes": 67112964,
+        "readMs": 0,
+        "hashMs": 374,
+        "hashBytes": 67108864,
+        "writeMs": 122,
+        "writeBytes": 67104768,
+        "enqueueWaitMs": 0,
+        "creditWaitMs": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 9,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 100,
+        "bufferedHighPct": 0,
+        "bufferedSamples": 46
+      },
+      "rttMs": 36,
+      "candidateType": null
+    }
+  ],
+  "ts": "2026-10-08T11:41:31.842Z"
+}

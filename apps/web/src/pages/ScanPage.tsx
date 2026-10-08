@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { ArrowLeft, AlertCircle } from 'lucide-react';
+import { Button, Card, IconButton } from '../ui';
 import jsQR from 'jsqr';
 
-// Declare experimental BarcodeDetector
 declare global {
   interface Window {
     BarcodeDetector: any;
@@ -29,63 +29,70 @@ export function ScanPage() {
     }
   }, []);
 
-  const handleDetected = useCallback((urlStr: string) => {
-    try {
-      const url = new URL(urlStr);
-      // Validate it's a join URL
-      if (url.pathname.startsWith('/j/') && url.hash) {
-        setStatus('success');
-        stopStream();
-        // Use navigate to trigger React Router instead of full reload
-        navigate(url.pathname + url.hash);
+  const handleDetected = useCallback(
+    (urlStr: string) => {
+      try {
+        const url = new URL(urlStr);
+        if (url.pathname.startsWith('/j/') && url.hash) {
+          setStatus('success');
+          stopStream();
+          navigate(url.pathname + url.hash);
+        }
+      } catch {
+        // ignore invalid barcode content
       }
-    } catch {
-      // Not a valid URL, ignore
-    }
-  }, [navigate, stopStream]);
+    },
+    [navigate, stopStream]
+  );
 
   useEffect(() => {
     const startScanner = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' }
+          video: { facingMode: 'environment' },
         });
         streamRef.current = stream;
 
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          videoRef.current.setAttribute('playsinline', 'true'); // required to tell iOS safari we don't want fullscreen
+          videoRef.current.setAttribute('playsinline', 'true');
           await videoRef.current.play();
           setStatus('scanning');
           scanFrame();
         }
-      } catch (err) {
+      } catch {
         setStatus('error');
-        setErrorMsg('Camera access denied or unavailable.');
+        setErrorMsg('Camera access was denied or is unavailable on this device.');
       }
     };
 
-    const scanFrame = async () => {
+    const scanFrame = () => {
       if (!videoRef.current || videoRef.current.readyState !== videoRef.current.HAVE_ENOUGH_DATA) {
         requestRef.current = requestAnimationFrame(scanFrame);
         return;
       }
 
-      // Try native BarcodeDetector first
       if ('BarcodeDetector' in window) {
         try {
           const barcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
-          const barcodes = await barcodeDetector.detect(videoRef.current);
-          if (barcodes.length > 0) {
-            handleDetected(barcodes[0].rawValue);
-            return;
-          }
-        } catch (e) {
-          // Fallback to jsQR on error
+          barcodeDetector
+            .detect(videoRef.current)
+            .then((barcodes: any[]) => {
+              if (barcodes.length > 0) {
+                handleDetected(barcodes[0].rawValue);
+                return;
+              }
+              requestRef.current = requestAnimationFrame(scanFrame);
+            })
+            .catch(() => {
+              requestRef.current = requestAnimationFrame(scanFrame);
+            });
+          return;
+        } catch {
+          // fallback to jsQR
         }
       }
 
-      // Fallback to jsQR
       const canvas = canvasRef.current;
       if (canvas && videoRef.current) {
         canvas.width = videoRef.current.videoWidth;
@@ -103,10 +110,8 @@ export function ScanPage() {
           }
         }
       }
-      
-      if (status !== 'success') {
-         requestRef.current = requestAnimationFrame(scanFrame);
-      }
+
+      requestRef.current = requestAnimationFrame(scanFrame);
     };
 
     startScanner();
@@ -114,60 +119,62 @@ export function ScanPage() {
     return () => {
       stopStream();
     };
-  }, [handleDetected, stopStream, status]);
+  }, [handleDetected, stopStream]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.4 }}
-      className="flex flex-col items-center justify-center px-6"
-      style={{ minHeight: 'calc(100vh - 80px)' }}
-    >
-      <div className="glass-card-static p-6 text-center max-w-sm w-full flex flex-col items-center">
-        <h2 className="text-2xl font-bold mb-4" style={{ color: '#F1F2F4' }}>Scan QR Code</h2>
-        
-        <div className="relative w-full aspect-square bg-black rounded-xl overflow-hidden mb-6" style={{ border: '1px solid rgba(255,255,255,0.1)' }}>
-          {status === 'requesting' && (
-            <div className="absolute inset-0 flex items-center justify-center text-sm text-gray-400">
-              Requesting camera...
-            </div>
-          )}
-          {status === 'error' && (
-            <div className="absolute inset-0 flex items-center justify-center text-sm text-red-400 p-4 text-center">
-              {errorMsg}
-            </div>
-          )}
-          <video
-            ref={videoRef}
-            className="w-full h-full object-cover"
-            style={{ display: status === 'scanning' ? 'block' : 'none' }}
-          />
+    <div className="flex flex-col items-center justify-center min-h-[100dvh] p-4 bg-[var(--bg)] font-sans select-none">
+      <Card padding="md" className="w-full max-w-sm shadow-2xl space-y-4">
+        {/* Header */}
+        <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+          <IconButton
+            variant="ghost"
+            size="sm"
+            aria-label="Return to pairing"
+            onClick={() => navigate('/')}
+          >
+            <ArrowLeft size={16} />
+          </IconButton>
+          <span className="text-[14px] font-semibold text-[var(--text)]">Scan QR Code</span>
+          <div className="w-8" />
+        </div>
+
+        <p className="text-[12px] text-[var(--text-muted)] text-center">
+          Point your camera at the host device pairing screen
+        </p>
+
+        {/* Video Camera Container */}
+        <div className="relative aspect-square w-full rounded-[var(--r-md)] overflow-hidden bg-black border border-[var(--border)]">
+          <video ref={videoRef} className="w-full h-full object-cover" />
           <canvas ref={canvasRef} className="hidden" />
-          
+
           {status === 'scanning' && (
-            <div className="absolute inset-0 pointer-events-none">
-              <div className="w-full h-full border-[3px] border-indigo-500/50 rounded-xl" style={{ clipPath: 'polygon(0 0, 20% 0, 20% 100%, 0 100%, 0 0, 80% 0, 100% 0, 100% 20%, 0 20%, 0 80%, 100% 80%, 100% 100%, 80% 100%, 80% 0)' /* Simple corner brackets effect could be done with SVG too */ }}>
-                  <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-                      <rect x="10%" y="10%" width="80%" height="80%" fill="none" stroke="rgba(99, 102, 241, 0.5)" strokeWidth="2" strokeDasharray="20 400" strokeDashoffset="10" rx="16"/>
-                  </svg>
-              </div>
+            <div className="absolute inset-8 border-2 border-[var(--accent)]/80 rounded-[var(--r-md)] pointer-events-none animate-pulse" />
+          )}
+
+          {status === 'requesting' && (
+            <div className="absolute inset-0 flex items-center justify-center text-[12px] text-[var(--text-muted)]">
+              Opening camera…
+            </div>
+          )}
+
+          {status === 'error' && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-[var(--surface)] text-[var(--danger)] text-[12px] gap-2">
+              <AlertCircle size={22} />
+              <span>{errorMsg}</span>
             </div>
           )}
         </div>
 
-        <p className="text-sm text-gray-400 mb-6">
-          {status === 'scanning' ? 'Point your camera at the BeamDrop QR code to join.' : ''}
-        </p>
-
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
+          fullWidth
+          icon={<ArrowLeft size={14} />}
           onClick={() => navigate('/')}
-          className="btn-secondary w-full"
         >
-          Cancel
-        </button>
-      </div>
-    </motion.div>
+          Back to pairing
+        </Button>
+      </Card>
+    </div>
   );
 }

@@ -224,6 +224,31 @@ export const FileResumeSchema = z.object({
 });
 export type FileResume = z.infer<typeof FileResumeSchema>;
 
+// ─── Benchmark (Settings → Advanced speed tests) ────────────────────────────
+
+export const BenchStartSchema = z.object({
+  type: z.literal('bench_start'),
+  testId: z.string().uuid(),
+  mode: z.enum(['link']),
+  bytes: z.number().int().positive(),
+  chunkSize: z.number().int().positive(),
+});
+export type BenchStart = z.infer<typeof BenchStartSchema>;
+
+export const BenchReadySchema = z.object({
+  type: z.literal('bench_ready'),
+  testId: z.string().uuid(),
+});
+export type BenchReady = z.infer<typeof BenchReadySchema>;
+
+export const BenchResultSchema = z.object({
+  type: z.literal('bench_result'),
+  testId: z.string().uuid(),
+  bytes: z.number().int().nonnegative(),
+  receiveMs: z.number().nonnegative().describe('Receiver-side first-byte → last-byte time'),
+});
+export type BenchResult = z.infer<typeof BenchResultSchema>;
+
 // ─── Text messages ──────────────────────────────────────────────────────────
 
 export const TextMessageSchema = z.object({
@@ -273,6 +298,9 @@ export const PeerMessageSchema = z.discriminatedUnion('type', [
   FileCancelSchema,
   FilePauseSchema,
   FileResumeSchema,
+  BenchStartSchema,
+  BenchReadySchema,
+  BenchResultSchema,
   TextMessageSchema,
   StickerMessageSchema,
   PresenceSchema,

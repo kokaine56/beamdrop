@@ -1,0 +1,387 @@
+{
+  "label": "v2-b100",
+  "cmd": "perf",
+  "sizeMB": 100,
+  "ts": "2026-10-08T10:44:57.166Z",
+  "linkHostToGuest": {
+    "tx": {
+      "testId": "1cbfc6a5-c050-4a7e-9b90-ea94de599cf8",
+      "mode": "link",
+      "role": "sender",
+      "bytes": 104864000,
+      "chunkSize": 65536,
+      "sendMs": 5898,
+      "receiveMs": 6020,
+      "mbps": 16.61,
+      "ts": 1791456306296,
+      "browser": "Chrome"
+    },
+    "host": {
+      "heapMB": 35,
+      "metrics": {
+        "ts": 1791456305666,
+        "sendBps": 0,
+        "chunksSent": 0,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 0,
+        "bufferedHighPct": 0,
+        "fileReadMs": 0,
+        "fileReadOps": 0,
+        "recvBps": 0,
+        "chunksReceived": 0,
+        "opfsWriteMs": 0,
+        "opfsWriteBytes": 0,
+        "hashMs": 0,
+        "hashBytes": 0,
+        "workerQueueBytes": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 0,
+        "candidateType": "host",
+        "rttMs": 18,
+        "availableOutgoingBitrateBps": 0,
+        "maxMessageSize": 262144,
+        "usedHeapBytes": 29539112
+      },
+      "results": [
+        {
+          "testId": "1cbfc6a5-c050-4a7e-9b90-ea94de599cf8",
+          "mode": "link",
+          "role": "sender",
+          "bytes": 104864000,
+          "chunkSize": 65536,
+          "sendMs": 5898,
+          "receiveMs": 6020,
+          "mbps": 16.61,
+          "ts": 1791456306296,
+          "browser": "Chrome"
+        },
+        {
+          "testId": "1cbfc6a5-c050-4a7e-9b90-ea94de599cf8",
+          "mode": "link",
+          "role": "receiver",
+          "bytes": 104864000,
+          "chunkSize": 65536,
+          "sendMs": 0,
+          "receiveMs": 6020,
+          "mbps": 16.61,
+          "ts": 1791456306296,
+          "browser": "Chrome"
+        }
+      ],
+      "connectionType": "direct",
+      "maxMessageSize": 262144,
+      "state": {
+        "sent": [],
+        "received": []
+      }
+    },
+    "guest": {
+      "heapMB": 27,
+      "metrics": {
+        "ts": 1791456305477,
+        "sendBps": 0,
+        "chunksSent": 0,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 0,
+        "bufferedHighPct": 0,
+        "fileReadMs": 0,
+        "fileReadOps": 0,
+        "recvBps": 0,
+        "chunksReceived": 0,
+        "opfsWriteMs": 0,
+        "opfsWriteBytes": 0,
+        "hashMs": 0,
+        "hashBytes": 0,
+        "workerQueueBytes": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 0,
+        "candidateType": "host",
+        "rttMs": 18,
+        "availableOutgoingBitrateBps": 0,
+        "maxMessageSize": 262144,
+        "usedHeapBytes": 46395492
+      },
+      "results": [
+        {
+          "testId": "1cbfc6a5-c050-4a7e-9b90-ea94de599cf8",
+          "mode": "link",
+          "role": "receiver",
+          "bytes": 104864000,
+          "chunkSize": 65536,
+          "sendMs": 0,
+          "receiveMs": 6020,
+          "mbps": 16.61,
+          "ts": 1791456306295,
+          "browser": "Chrome"
+        }
+      ],
+      "connectionType": null,
+      "maxMessageSize": 262144,
+      "state": {
+        "sent": [],
+        "received": []
+      }
+    }
+  },
+  "linkGuestToHost": {
+    "tx": {
+      "testId": "1908f80d-9ca2-4c98-b05e-454096ddfbaa",
+      "mode": "link",
+      "role": "sender",
+      "bytes": 104864000,
+      "chunkSize": 65536,
+      "sendMs": 8032,
+      "receiveMs": 8195,
+      "mbps": 12.2,
+      "ts": 1791456314529,
+      "browser": "Chrome"
+    },
+    "host": {
+      "heapMB": 39,
+      "metrics": {
+        "ts": 1791456313665,
+        "sendBps": 0,
+        "chunksSent": 0,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 0,
+        "bufferedHighPct": 0,
+        "fileReadMs": 0,
+        "fileReadOps": 0,
+        "recvBps": 0,
+        "chunksReceived": 0,
+        "opfsWriteMs": 0,
+        "opfsWriteBytes": 0,
+        "hashMs": 0,
+        "hashBytes": 0,
+        "workerQueueBytes": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 0,
+        "candidateType": "host",
+        "rttMs": 14,
+        "availableOutgoingBitrateBps": 0,
+        "maxMessageSize": 262144,
+        "usedHeapBytes": 24732777
+      },
+      "results": [
+        {
+          "testId": "1908f80d-9ca2-4c98-b05e-454096ddfbaa",
+          "mode": "link",
+          "role": "receiver",
+          "bytes": 104864000,
+          "chunkSize": 65536,
+          "sendMs": 0,
+          "receiveMs": 8195,
+          "mbps": 12.2,
+          "ts": 1791456314527,
+          "browser": "Chrome"
+        }
+      ],
+      "connectionType": "direct",
+      "maxMessageSize": 262144,
+      "state": {
+        "sent": [],
+        "received": []
+      }
+    },
+    "guest": {
+      "heapMB": 39,
+      "metrics": {
+        "ts": 1791456314476,
+        "sendBps": 0,
+        "chunksSent": 0,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 0,
+        "bufferedHighPct": 0,
+        "fileReadMs": 0,
+        "fileReadOps": 0,
+        "recvBps": 0,
+        "chunksReceived": 0,
+        "opfsWriteMs": 0,
+        "opfsWriteBytes": 0,
+        "hashMs": 0,
+        "hashBytes": 0,
+        "workerQueueBytes": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 0,
+        "candidateType": "host",
+        "rttMs": 15,
+        "availableOutgoingBitrateBps": 0,
+        "maxMessageSize": 262144,
+        "usedHeapBytes": 40162609
+      },
+      "results": [
+        {
+          "testId": "1908f80d-9ca2-4c98-b05e-454096ddfbaa",
+          "mode": "link",
+          "role": "sender",
+          "bytes": 104864000,
+          "chunkSize": 65536,
+          "sendMs": 8032,
+          "receiveMs": 8195,
+          "mbps": 12.2,
+          "ts": 1791456314529,
+          "browser": "Chrome"
+        },
+        {
+          "testId": "1908f80d-9ca2-4c98-b05e-454096ddfbaa",
+          "mode": "link",
+          "role": "receiver",
+          "bytes": 104864000,
+          "chunkSize": 65536,
+          "sendMs": 0,
+          "receiveMs": 8195,
+          "mbps": 12.2,
+          "ts": 1791456314529,
+          "browser": "Chrome"
+        }
+      ],
+      "connectionType": null,
+      "maxMessageSize": 262144,
+      "state": {
+        "sent": [],
+        "received": []
+      }
+    }
+  },
+  "pipeline": {
+    "tx": {
+      "testId": "dc6fcbea-11f9-4038-b37d-69cf44e69ca1",
+      "mode": "pipeline",
+      "role": "sender",
+      "bytes": 104857600,
+      "chunkSize": 0,
+      "sendMs": 9844,
+      "receiveMs": 0,
+      "mbps": 10.16,
+      "ts": 1791456324517,
+      "browser": "Chrome"
+    },
+    "host": {
+      "heapMB": 23,
+      "metrics": {
+        "ts": 1791456323673,
+        "sendBps": 8680594,
+        "chunksSent": 133,
+        "bufferedAvgBytes": 7413103,
+        "bufferedEmptyPct": 0,
+        "bufferedHighPct": 30,
+        "fileReadMs": 42,
+        "fileReadOps": 3,
+        "recvBps": 0,
+        "chunksReceived": 0,
+        "opfsWriteMs": 0,
+        "opfsWriteBytes": 0,
+        "hashMs": 95,
+        "hashBytes": 8394496,
+        "workerQueueBytes": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 2,
+        "candidateType": "host",
+        "rttMs": 39,
+        "availableOutgoingBitrateBps": 0,
+        "maxMessageSize": 262144,
+        "usedHeapBytes": 22863916
+      },
+      "results": [
+        {
+          "testId": "dc6fcbea-11f9-4038-b37d-69cf44e69ca1",
+          "mode": "pipeline",
+          "role": "sender",
+          "bytes": 104857600,
+          "chunkSize": 0,
+          "sendMs": 9844,
+          "receiveMs": 0,
+          "mbps": 10.16,
+          "ts": 1791456324517,
+          "browser": "Chrome"
+        }
+      ],
+      "connectionType": "direct",
+      "maxMessageSize": 262144,
+      "state": {
+        "sent": [
+          {
+            "name": "bench-pipeline-100MB.bin",
+            "size": 104857600,
+            "state": "completed",
+            "speed": 12268292.813641898,
+            "sha256": "31e3fb8b0bae64137c32ee7502c91e28f16cb2ffb7cd1d94f80e5c877730d396"
+          }
+        ],
+        "received": []
+      }
+    },
+    "guest": {
+      "heapMB": 21,
+      "metrics": {
+        "ts": 1791456324475,
+        "sendBps": 0,
+        "chunksSent": 0,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 100,
+        "bufferedHighPct": 0,
+        "fileReadMs": 0,
+        "fileReadOps": 0,
+        "recvBps": 5978956,
+        "chunksReceived": 90,
+        "opfsWriteMs": 16,
+        "opfsWriteBytes": 4194048,
+        "hashMs": 0,
+        "hashBytes": 0,
+        "workerQueueBytes": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 10,
+        "candidateType": "host",
+        "rttMs": 27,
+        "availableOutgoingBitrateBps": 0,
+        "maxMessageSize": 262144,
+        "usedHeapBytes": 19207737
+      },
+      "results": [
+        {
+          "testId": "904902a9-9907-4f3e-9cbb-de5f8107b637",
+          "mode": "pipeline",
+          "role": "receiver",
+          "bytes": 104857600,
+          "chunkSize": 0,
+          "sendMs": 0,
+          "receiveMs": 9369,
+          "mbps": 10.67,
+          "ts": 1791456324525,
+          "browser": "Chrome"
+        }
+      ],
+      "connectionType": null,
+      "maxMessageSize": 262144,
+      "state": {
+        "sent": [],
+        "received": [
+          {
+            "name": "bench-pipeline-100MB.bin",
+            "size": 104857600,
+            "state": "completed",
+            "speed": 11220607.269218398,
+            "sha256": "31e3fb8b0bae64137c32ee7502c91e28f16cb2ffb7cd1d94f80e5c877730d396"
+          }
+        ]
+      }
+    }
+  },
+  "interpretation": {
+    "linkMbps": 16.61,
+    "pipelineMbps": 10.16,
+    "gapPct": 39,
+    "maxMessageSize": 262144,
+    "path": "direct",
+    "rttMs": 39,
+    "senderLongTaskMs": 0,
+    "senderReadMsPerS": 42,
+    "receiverHeapMB": 21
+  }
+}

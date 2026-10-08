@@ -1,0 +1,38 @@
+{
+  "label": "after",
+  "cmd": "sweep",
+  "sizeMB": 64,
+  "points": [
+    {
+      "chunkKiB": 16,
+      "txMbps": 15.74,
+      "rxMbps": 15.74,
+      "sendMs": 3840
+    },
+    {
+      "chunkKiB": 32,
+      "txMbps": 16.07,
+      "rxMbps": 16.07,
+      "sendMs": 3773
+    },
+    {
+      "chunkKiB": 64,
+      "txMbps": 15.41,
+      "rxMbps": 15.41,
+      "sendMs": 3952
+    },
+    {
+      "chunkKiB": 128,
+      "txMbps": 14.05,
+      "rxMbps": 14.05,
+      "sendMs": 4381
+    },
+    {
+      "chunkKiB": 256,
+      "txMbps": 15.94,
+      "rxMbps": 15.94,
+      "sendMs": 3550
+    }
+  ],
+  "tunedMessageSize": 32772
+}

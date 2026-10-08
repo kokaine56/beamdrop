@@ -1,0 +1,28 @@
+{
+  "label": "audit",
+  "cmd": "verify",
+  "checks": {
+    "hash-verify-32mb": {
+      "ok": true,
+      "detail": "sha256 b1ef2080b7d65133…"
+    },
+    "text-latency-during-transfer": {
+      "ok": true,
+      "detail": "61 ms"
+    },
+    "cancel-then-recover": {
+      "ok": true,
+      "detail": ""
+    },
+    "1000-small-files": {
+      "ok": true,
+      "detail": "107.9 s"
+    },
+    "receiver-heap-under-300MB": {
+      "ok": true,
+      "detail": "100 MB"
+    }
+  },
+  "ts": "2026-10-08T07:18:48.949Z",
+  "receiverHeapMB": 100
+}

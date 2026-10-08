@@ -22,6 +22,16 @@ const app = Fastify({
   },
 });
 
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+function cleanClientIp(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const ip = raw.trim();
+  if (ip.startsWith('::ffff:')) return ip.slice(7);
+  if (ip === '::1' || ip === '127.0.0.1') return undefined;
+  return ip;
+}
+
 // ─── Plugins ────────────────────────────────────────────────────────────────
 
 await app.register(fastifyCors, {
@@ -139,7 +149,17 @@ app.post(`${API_PREFIX}/sessions`, async (request, reply) => {
 // ─── WebSocket Route ────────────────────────────────────────────────────────
 
 app.register(async function (fastify) {
-  fastify.get('/ws', { websocket: true }, (socket, _req) => {
+  fastify.get('/ws', { websocket: true }, (socket, req) => {
+    // Preserve client remote IP when proxied by Vite or Nginx
+    const forwarded = req.headers['x-forwarded-for'];
+    const rawIp = typeof forwarded === 'string'
+      ? forwarded.split(',')[0].trim()
+      : req.ip;
+    const cleanIp = cleanClientIp(rawIp);
+    if (cleanIp) {
+      (socket as any)._clientIp = cleanIp;
+    }
+
     socket.on('message', (raw) => {
       handleWebSocketMessage(socket, raw);
     });

@@ -112,6 +112,9 @@ export interface UserSettings {
   autoAccept: AutoAcceptMode;
   autoAcceptThresholdMB: number;
   enableHash: boolean;
+  /** Maximum-throughput mode: larger send buffers, larger read blocks, and
+   *  SHA-256 skipped for files above HASH_MAX_BYTES. */
+  speedMode: boolean;
   iceTransportPolicy: 'all' | 'relay';
   theme: 'dark' | 'light' | 'system';
 }
@@ -121,6 +124,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   autoAccept: 'always',
   autoAcceptThresholdMB: 100,
   enableHash: true,
+  speedMode: true,
   iceTransportPolicy: 'all',
   theme: 'dark',
 };

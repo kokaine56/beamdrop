@@ -8,10 +8,11 @@
 import { signalingClient } from './signaling';
 import { webrtcManager } from './webrtc';
 import { transferEngine } from './transfer';
+import { benchmark } from './benchmark';
 import { generateUUID } from './crypto';
 import { useAppStore } from '../stores/app-store';
 import { useTimelineStore } from '../stores/timeline-store';
-import type { FileOffer, PeerMessage, Hello, HelloAck, IceServerConfig } from '@beamdrop/protocol';
+import type { FileOffer, PeerMessage, Hello, HelloAck, IceServerConfig, BenchStart, BenchReady, BenchResult } from '@beamdrop/protocol';
 
 // ─── Session Orchestrator ───────────────────────────────────────────────────
 
@@ -61,6 +62,9 @@ class SessionOrchestrator {
   /** Simplified host flow — createSession on signaling client does the POST */
   async startAsHost(): Promise<void> {
     const store = useAppStore.getState();
+    // Reentrancy guard: a second invocation while creating, or while a
+    // session already exists, is a no-op (double-click / double-fire).
+    if (store.isLoading || store.sessionId) return;
     store.setLoading(true);
     store.setError(null);
 
@@ -303,6 +307,14 @@ class SessionOrchestrator {
           transferEngine.handleFileChunk(transferId, event.data as ArrayBuffer);
           break;
         }
+
+        case 'bench_channel_open':
+          benchmark.onBenchChannelOpen(event.channelLabel!);
+          break;
+
+        case 'bench_channel_message':
+          benchmark.onBenchMessage(event.channelLabel!, event.data);
+          break;
       }
     });
   }
@@ -350,12 +362,32 @@ class SessionOrchestrator {
         transferEngine.handleFileAccept((msg as { transferId: string }).transferId);
         break;
 
-      case 'file_complete':
-        transferEngine.handleFileComplete((msg as { transferId: string }).transferId);
+      case 'file_complete': {
+        const complete = msg as { transferId: string; sha256?: string };
+        transferEngine.handleFileComplete(complete.transferId, complete.sha256);
         break;
+      }
+
+      case 'file_verified': {
+        const verified = msg as { transferId: string; ok: boolean };
+        transferEngine.handleFileVerified(verified.transferId, verified.ok);
+        break;
+      }
 
       case 'file_cancel':
         transferEngine.cancelTransfer((msg as { transferId: string }).transferId);
+        break;
+
+      case 'bench_start':
+        benchmark.handleBenchStart(msg as unknown as BenchStart);
+        break;
+
+      case 'bench_ready':
+        benchmark.handleBenchReady(msg as unknown as BenchReady);
+        break;
+
+      case 'bench_result':
+        benchmark.handleBenchResult(msg as unknown as BenchResult);
         break;
 
       case 'text_message': {

@@ -25,6 +25,14 @@ const socketContexts = new WeakMap<WebSocket, SocketContext>();
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
+function cleanClientIp(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const ip = raw.trim();
+  if (ip.startsWith('::ffff:')) return ip.slice(7);
+  if (ip === '::1' || ip === '127.0.0.1') return undefined;
+  return ip;
+}
+
 function sendError(ws: WebSocket, code: string, message: string): void {
   if (ws.readyState === 1) {
     ws.send(JSON.stringify({ type: 'error', ts: Date.now(), code, message }));
@@ -101,7 +109,7 @@ function handleHostAuth(ws: WebSocket, raw: unknown): void {
   sendJSON(ws, { type: 'auth_success', ts: Date.now() });
 }
 
-// ─── Guest Join ─────────────────────────────────────────────────────────────
+// ─── Guest Join ─────────────────────────────────────────────────────
 
 async function handleGuestJoin(ws: WebSocket, raw: unknown): Promise<void> {
   const parsed = GuestJoinSchema.safeParse(raw);
@@ -154,8 +162,7 @@ async function handleGuestJoin(ws: WebSocket, raw: unknown): Promise<void> {
   socketContexts.set(ws, { sessionId, role: 'guest' });
   claimSession(session, deviceName);
 
-  const rawIp = (ws as any)._socket?.remoteAddress || '';
-  const guestIp = rawIp.replace(/^.*:/, '') || undefined;
+  const guestIp = (ws as any)._clientIp || cleanClientIp((ws as any)._socket?.remoteAddress);
 
   // Notify host about the guest request
   if (session.hostSocket?.readyState === 1) {
@@ -193,8 +200,7 @@ function handleHostDecision(ws: WebSocket, raw: unknown): void {
 
   if (approved) {
     approveSession(session);
-    const rawGuestIp = (session.guestSocket as any)?._socket?.remoteAddress || '';
-    const guestClientIp = rawGuestIp.replace(/^.*:/, '') || undefined;
+    const guestClientIp = (session.guestSocket as any)?._clientIp || cleanClientIp((session.guestSocket as any)?._socket?.remoteAddress);
 
     // Send approval to guest with ICE server config
     if (session.guestSocket?.readyState === 1) {
