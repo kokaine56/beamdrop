@@ -14,3 +14,9 @@ certs/
 *.pem
 *.crt
 *.key
+
+# Scratch logs and temporary outputs
+logs/
+*-dev.txt
+logs-*.txt
+vite-*.txt
