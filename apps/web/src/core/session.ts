@@ -112,9 +112,6 @@ class SessionOrchestrator {
         selectedInterface: result.selectedInterface,
         available: result.availableInterfaces,
         hasCaCert: result.hasCaCert,
-        tunnelUrl: result.tunnelUrl,
-        tunnelActive: result.tunnelActive,
-        tunnelAvailable: result.tunnelAvailable,
       });
 
       checkDeviceCapabilities().then((caps) => {
@@ -162,9 +159,6 @@ class SessionOrchestrator {
         selectedInterface: result.selectedInterface,
         available: result.availableInterfaces,
         hasCaCert: result.hasCaCert,
-        tunnelUrl: result.tunnelUrl,
-        tunnelActive: result.tunnelActive,
-        tunnelAvailable: result.tunnelAvailable,
       });
 
       checkDeviceCapabilities().then((caps) => {

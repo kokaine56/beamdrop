@@ -106,9 +106,6 @@ export class SignalingClient {
     lanIp?: string;
     availableInterfaces: Array<{ ip: string; name: string }>;
     hasCaCert: boolean;
-    tunnelUrl?: string | null;
-    tunnelActive?: boolean;
-    tunnelAvailable?: boolean;
   }> {
     // 1. Generate secret
     const secret = generateSecret();
@@ -143,15 +140,12 @@ export class SignalingClient {
     const data: CreateSessionResponse = await res.json();
     this._sessionId = data.sessionId;
 
-    // 5. Build QR URL using verified tunnel or LAN IP
+    // 5. Build QR URL using direct LAN IP
     let qrOrigin = origin;
     let selectedInterface = 'Local Network';
     let lanIp: string | undefined;
     let availableInterfaces: Array<{ ip: string; name: string }> = [];
     let hasCaCert = false;
-    let tunnelUrl: string | null = null;
-    let tunnelActive = false;
-    let tunnelAvailable = false;
 
     try {
       console.log(`[Signaling] Fetching network-info from ${baseUrl}${API_PREFIX}/network-info`);
@@ -163,20 +157,7 @@ export class SignalingClient {
         const netInfo = await netInfoRes.json();
         console.log('[Signaling] Received network-info:', netInfo);
         
-        if (netInfo.tunnelUrl) {
-          tunnelUrl = netInfo.tunnelUrl;
-        }
-        if (typeof netInfo.tunnelActive === 'boolean') {
-          tunnelActive = netInfo.tunnelActive;
-        }
-        if (typeof netInfo.tunnelAvailable === 'boolean') {
-          tunnelAvailable = netInfo.tunnelAvailable;
-        }
-
-        if (tunnelUrl && tunnelActive) {
-          qrOrigin = tunnelUrl;
-          console.log(`[Signaling] Defaulting qrOrigin to verified SSL tunnel: ${qrOrigin}`);
-        } else if (netInfo.lanIp && netInfo.lanIp !== '127.0.0.1') {
+        if (netInfo.lanIp && netInfo.lanIp !== '127.0.0.1') {
           lanIp = netInfo.lanIp;
           const port = window.location.port ? `:${window.location.port}` : '';
           qrOrigin = `${window.location.protocol}//${netInfo.lanIp}${port}`;
@@ -219,9 +200,6 @@ export class SignalingClient {
       lanIp,
       availableInterfaces,
       hasCaCert,
-      tunnelUrl,
-      tunnelActive,
-      tunnelAvailable,
     };
   }
 

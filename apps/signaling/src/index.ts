@@ -9,7 +9,6 @@ import { API_PREFIX } from '@beamdrop/protocol';
 import { CreateSessionRequestSchema } from '@beamdrop/protocol';
 import { createSession, getSessionCount, startCleanupInterval } from './sessions.js';
 import { handleWebSocketMessage, handleWebSocketClose } from './ws-handler.js';
-import { tunnelManager } from './tunnel-manager.js';
 import os from 'os';
 
 // ─── Environment & Paths ────────────────────────────────────────────────────
@@ -224,36 +223,6 @@ app.get(`${API_PREFIX}/network-info`, async () => {
     selectedInterface: bestInterface.name,
     available,
     hasCaCert: Boolean(caPath),
-    tunnelUrl: tunnelManager.getUrl(),
-    tunnelActive: tunnelManager.isActive(),
-    tunnelAvailable: tunnelManager.isAvailable(),
-  };
-});
-
-/** Tunnel management endpoints */
-app.get(`${API_PREFIX}/tunnel`, async () => {
-  return {
-    available: tunnelManager.isAvailable(),
-    active: tunnelManager.isActive(),
-    url: tunnelManager.getUrl(),
-  };
-});
-
-app.post(`${API_PREFIX}/tunnel/start`, async () => {
-  const url = await tunnelManager.start();
-  return {
-    success: Boolean(url),
-    active: tunnelManager.isActive(),
-    url,
-  };
-});
-
-app.post(`${API_PREFIX}/tunnel/stop`, async () => {
-  tunnelManager.stop();
-  return {
-    success: true,
-    active: false,
-    url: null,
   };
 });
 
@@ -342,7 +311,6 @@ if (webDistPath) {
 // ─── Cleanup Hooks ──────────────────────────────────────────────────────────
 
 const shutdown = () => {
-  tunnelManager.stop();
   process.exit(0);
 };
 
@@ -413,21 +381,6 @@ try {
   if (bestIp) {
     console.log(`  Network: http://${bestIp}:${PORT}`);
     console.log(`  Interface: ${filtered.length > 0 ? filtered[0].name : addresses[0].name}`);
-  }
-
-  // Auto-launch verified SSL tunnel for mobile devices if available
-  if (tunnelManager.isAvailable() && process.env.DISABLE_TUNNEL !== 'true') {
-    tunnelManager
-      .start()
-      .then((url) => {
-        if (url) {
-          console.log(`\n  🔒 Verified SSL URL: ${url}`);
-          console.log('     (Mobile devices trust this automatically with ZERO security warnings)\n');
-        }
-      })
-      .catch((e) => {
-        console.warn('[Tunnel] Auto-start notice:', e);
-      });
   }
 
   console.log('\n');

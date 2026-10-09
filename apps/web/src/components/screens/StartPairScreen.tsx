@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   Copy,
   Camera,
-  ShieldCheck,
   RefreshCw,
   AlertCircle,
   Check,
@@ -12,8 +11,6 @@ import {
   AlertTriangle,
   Download,
   Network,
-  Globe,
-  Loader2,
 } from 'lucide-react';
 import { Button, Skeleton } from '../../ui';
 import { useAppStore } from '../../stores/app-store';
@@ -32,7 +29,6 @@ export const StartPairScreen: React.FC = () => {
   const [timeLeft, setTimeLeft] = useState(SESSION_TTL_SECONDS);
   const [isExpired, setIsExpired] = useState(false);
   const [serverWakingUp, setServerWakingUp] = useState(false);
-  const [tunnelStarting, setTunnelStarting] = useState(false);
 
   const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
 
@@ -117,25 +113,6 @@ export const StartPairScreen: React.FC = () => {
     await sessionOrchestrator.startAsHost();
   };
 
-  const handleStartTunnel = async () => {
-    setTunnelStarting(true);
-    try {
-      const res = await fetch('/api/v1/tunnel/start', { method: 'POST' });
-      const data = await res.json();
-      if (data.url) {
-        store.setTunnelInfo({ tunnelUrl: data.url, tunnelActive: true, tunnelAvailable: true });
-        store.setLinkMode('tunnel');
-        toast({ message: 'Verified secure tunnel active', type: 'success' });
-      } else {
-        toast({ message: 'Could not start secure tunnel', type: 'error' });
-      }
-    } catch {
-      toast({ message: 'Failed to contact tunnel manager', type: 'error' });
-    } finally {
-      setTunnelStarting(false);
-    }
-  };
-
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
@@ -153,8 +130,6 @@ export const StartPairScreen: React.FC = () => {
   } catch {
     // ignore
   }
-
-  const isTunnelActive = store.linkMode === 'tunnel' && Boolean(store.tunnelUrl && store.tunnelActive);
 
   return (
     <div className="w-full flex-1 flex flex-col justify-center items-center px-4 py-6 sm:py-10 max-w-[880px] mx-auto select-none">
@@ -175,7 +150,7 @@ export const StartPairScreen: React.FC = () => {
               Connect a device
             </h1>
             <p className="text-[14px] text-[var(--text-muted)] leading-relaxed max-w-md mx-auto md:mx-0">
-              Scan the QR code with your phone or other device to establish a direct peer-to-peer connection.
+              Scan the QR code with your phone or other device to establish a direct peer-to-peer connection over your local network.
             </p>
           </div>
 
@@ -207,8 +182,8 @@ export const StartPairScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Network Interface Switcher (LAN mode only) */}
-          {store.linkMode === 'lan' && store.availableInterfaces.length > 1 && (
+          {/* Network Interface Switcher (when multiple LAN adapters exist) */}
+          {store.availableInterfaces.length > 1 && (
             <div className="p-3.5 rounded-[16px] bg-[var(--surface-2)] border border-[var(--border)] max-w-md mx-auto md:mx-0 text-left">
               <div className="flex items-center justify-between gap-2 mb-2.5">
                 <span className="text-[12px] font-medium text-[var(--text)] flex items-center gap-1.5">
@@ -242,12 +217,7 @@ export const StartPairScreen: React.FC = () => {
             {/* 1. Header Details: Status Badge & Target Info */}
             <div className="w-full flex items-center justify-between gap-2 text-[11.5px] px-1">
               <div className="flex items-center gap-1.5">
-                {isTunnelActive ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--success)]/10 border border-[var(--success)]/20 text-[var(--success)] font-semibold text-[11px]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--success)] animate-pulse" />
-                    Verified SSL
-                  </span>
-                ) : isHttps ? (
+                {isHttps ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--success)]/10 border border-[var(--success)]/20 text-[var(--success)] font-medium text-[11px]">
                     <Lock size={10} />
                     Secure LAN
@@ -258,64 +228,17 @@ export const StartPairScreen: React.FC = () => {
                     title="Files > 256 MB require HTTPS on mobile"
                   >
                     <AlertTriangle size={10} />
-                    HTTP LAN
+                    Direct LAN
                   </span>
                 )}
               </div>
 
-              <span className="text-[11.5px] font-medium text-[var(--text-muted)] truncate max-w-[140px]" title={currentHost}>
-                {isTunnelActive ? 'Zero Warnings' : (store.selectedInterface || currentHost)}
+              <span className="text-[11.5px] font-medium text-[var(--text-muted)] truncate max-w-[150px]" title={currentHost}>
+                {store.selectedInterface || currentHost}
               </span>
             </div>
 
-            {/* 2. Connection Security Mode Switcher */}
-            {store.tunnelAvailable && (
-              <div className="w-full p-1 rounded-[12px] bg-[var(--surface-2)] border border-[var(--border)] flex items-center gap-1 text-[11.5px]">
-                <button
-                  type="button"
-                  onClick={() => store.setLinkMode('tunnel')}
-                  className={`flex-1 py-1.5 px-2 rounded-[8px] font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    store.linkMode === 'tunnel'
-                      ? 'bg-[var(--surface)] text-[var(--success)] border border-[var(--border)] shadow-xs font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                  }`}
-                  title="Uses a publicly trusted HTTPS certificate with zero mobile warnings"
-                >
-                  <ShieldCheck size={12} className={store.linkMode === 'tunnel' ? 'text-[var(--success)]' : ''} />
-                  <span>Secure SSL</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => store.setLinkMode('lan')}
-                  className={`flex-1 py-1.5 px-2 rounded-[8px] font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    store.linkMode === 'lan'
-                      ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-xs font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                  }`}
-                  title="Direct local network transfer"
-                >
-                  <Network size={12} />
-                  <span>Direct LAN</span>
-                </button>
-              </div>
-            )}
-
-            {/* 3. Activate Tunnel Link (if available but inactive) */}
-            {store.tunnelAvailable && !store.tunnelActive && store.linkMode === 'tunnel' && (
-              <div className="w-full">
-                <button
-                  type="button"
-                  onClick={handleStartTunnel}
-                  disabled={tunnelStarting}
-                  className="w-full py-1.5 px-3 rounded-[10px] bg-[var(--accent)]/10 hover:bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--accent)] text-[11.5px] font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  {tunnelStarting ? <Loader2 size={12} className="animate-spin" /> : <Globe size={12} />}
-                  <span>{tunnelStarting ? 'Starting Verified SSL…' : 'Activate Verified SSL (No Warnings)'}</span>
-                </button>
-              </div>
-            )}
-
-            {/* 4. The Dedicated QR Code Card: Contains ONLY the QR code */}
+            {/* 2. The Dedicated QR Code Card: Contains ONLY the QR code */}
             <div className="relative w-[236px] h-[236px] sm:w-[248px] sm:h-[248px] rounded-[20px] bg-white border border-[var(--border)] shadow-md p-3.5 sm:p-4 flex items-center justify-center overflow-hidden">
               {store.isLoading || !store.qrUrl ? (
                 <div className="flex flex-col items-center justify-center w-full h-full">
@@ -336,7 +259,7 @@ export const StartPairScreen: React.FC = () => {
               )}
             </div>
 
-            {/* 5. Expiry Progress Bar & Session Key Readout (Outside Card) */}
+            {/* 3. Expiry Progress Bar & Session Key Readout (Outside Card) */}
             {store.qrUrl && !isExpired && (
               <div className="w-full space-y-1.5 px-1">
                 <div className="w-full h-1 bg-[var(--surface-2)] rounded-full overflow-hidden shrink-0">
@@ -352,7 +275,7 @@ export const StartPairScreen: React.FC = () => {
               </div>
             )}
 
-            {/* 6. Action Buttons: Copy link & Scan code (Outside Card) */}
+            {/* 4. Action Buttons: Copy link & Scan code (Outside Card) */}
             <div className="w-full grid grid-cols-2 gap-2 pt-0.5">
               <Button
                 variant="secondary"
@@ -378,30 +301,18 @@ export const StartPairScreen: React.FC = () => {
               </Button>
             </div>
 
-            {/* 7. Security Feedback & Direct LAN Notice (Outside Card) */}
-            {isTunnelActive ? (
-              <div className="w-full py-0.5 text-center space-y-0.5">
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] font-medium">
-                  <ShieldCheck size={13} className="text-[var(--success)]" />
-                  <span>Verified SSL active · Opens with lock icon on phones</span>
-                </span>
-                <p className="text-[10.5px] text-[var(--text-muted)] leading-tight">
-                  Both devices must be connected to the same local Wi-Fi.
-                </p>
+            {/* 5. Direct LAN Notice (Outside Card) */}
+            <div className="w-full p-2.5 rounded-[12px] bg-[var(--surface-2)] border border-[var(--border)] text-[11.5px] text-[var(--text-muted)] leading-relaxed text-left space-y-1">
+              <div className="flex items-center gap-1.5 text-[var(--text)] font-semibold text-[11.5px]">
+                <AlertCircle size={13} className="text-[var(--warning)] shrink-0" />
+                <span>Direct Local Wi-Fi Connection</span>
               </div>
-            ) : store.linkMode === 'lan' ? (
-              <div className="w-full p-2.5 rounded-[12px] bg-[var(--surface-2)] border border-[var(--border)] text-[11.5px] text-[var(--text-muted)] leading-relaxed text-left space-y-1">
-                <div className="flex items-center gap-1.5 text-[var(--text)] font-semibold text-[11.5px]">
-                  <AlertCircle size={13} className="text-[var(--warning)] shrink-0" />
-                  <span>Direct LAN Notice</span>
-                </div>
-                <p className="text-[11px] leading-normal text-[var(--text-muted)]">
-                  If your phone displays <i>"Insecure website"</i>, tap <b>Advanced → Proceed to {currentHost || 'device'}</b> to connect.
-                </p>
-              </div>
-            ) : null}
+              <p className="text-[11px] leading-normal text-[var(--text-muted)]">
+                Both devices must be connected to the same Wi-Fi. If your phone browser displays <i>"Insecure website"</i>, tap <b>Advanced → Proceed</b> to open.
+              </p>
+            </div>
 
-            {/* 8. Download Root CA Certificate Action (Outside Card) */}
+            {/* 6. Download Root CA Certificate Action (Outside Card) */}
             {store.hasCaCert && (
               <div className="w-full pt-0.5 text-center">
                 <a
