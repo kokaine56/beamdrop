@@ -26,10 +26,11 @@ async function runVerification() {
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
       '--disable-gpu',
+      '--ignore-certificate-errors',
     ],
   });
 
-  const baseUrl = 'http://localhost:5174';
+  const baseUrl = 'https://localhost:5173';
 
   try {
     for (const vp of VIEWPORTS) {

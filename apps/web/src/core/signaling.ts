@@ -104,6 +104,11 @@ export class SignalingClient {
     hostToken: string;
     selectedInterface?: string;
     lanIp?: string;
+    availableInterfaces: Array<{ ip: string; name: string }>;
+    hasCaCert: boolean;
+    tunnelUrl?: string | null;
+    tunnelActive?: boolean;
+    tunnelAvailable?: boolean;
   }> {
     // 1. Generate secret
     const secret = generateSecret();
@@ -138,10 +143,16 @@ export class SignalingClient {
     const data: CreateSessionResponse = await res.json();
     this._sessionId = data.sessionId;
 
-    // 5. Build QR URL using LAN IP if possible
+    // 5. Build QR URL using verified tunnel or LAN IP
     let qrOrigin = origin;
     let selectedInterface = 'Local Network';
     let lanIp: string | undefined;
+    let availableInterfaces: Array<{ ip: string; name: string }> = [];
+    let hasCaCert = false;
+    let tunnelUrl: string | null = null;
+    let tunnelActive = false;
+    let tunnelAvailable = false;
+
     try {
       console.log(`[Signaling] Fetching network-info from ${baseUrl}${API_PREFIX}/network-info`);
       const netInfoRes = await fetch(`${baseUrl}${API_PREFIX}/network-info`).catch((e) => {
@@ -151,7 +162,21 @@ export class SignalingClient {
       if (netInfoRes?.ok) {
         const netInfo = await netInfoRes.json();
         console.log('[Signaling] Received network-info:', netInfo);
-        if (netInfo.lanIp && netInfo.lanIp !== '127.0.0.1') {
+        
+        if (netInfo.tunnelUrl) {
+          tunnelUrl = netInfo.tunnelUrl;
+        }
+        if (typeof netInfo.tunnelActive === 'boolean') {
+          tunnelActive = netInfo.tunnelActive;
+        }
+        if (typeof netInfo.tunnelAvailable === 'boolean') {
+          tunnelAvailable = netInfo.tunnelAvailable;
+        }
+
+        if (tunnelUrl && tunnelActive) {
+          qrOrigin = tunnelUrl;
+          console.log(`[Signaling] Defaulting qrOrigin to verified SSL tunnel: ${qrOrigin}`);
+        } else if (netInfo.lanIp && netInfo.lanIp !== '127.0.0.1') {
           lanIp = netInfo.lanIp;
           const port = window.location.port ? `:${window.location.port}` : '';
           qrOrigin = `${window.location.protocol}//${netInfo.lanIp}${port}`;
@@ -159,8 +184,15 @@ export class SignalingClient {
         } else {
           console.warn('[Signaling] lanIp is missing or 127.0.0.1');
         }
+
         if (netInfo.selectedInterface) {
           selectedInterface = netInfo.selectedInterface;
+        }
+        if (Array.isArray(netInfo.available)) {
+          availableInterfaces = netInfo.available;
+        }
+        if (typeof netInfo.hasCaCert === 'boolean') {
+          hasCaCert = netInfo.hasCaCert;
         }
       } else {
         console.warn(`[Signaling] network-info response not ok: ${netInfoRes?.status}`);
@@ -185,6 +217,11 @@ export class SignalingClient {
       hostToken: data.hostToken,
       selectedInterface,
       lanIp,
+      availableInterfaces,
+      hasCaCert,
+      tunnelUrl,
+      tunnelActive,
+      tunnelAvailable,
     };
   }
 

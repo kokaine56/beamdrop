@@ -8,3 +8,9 @@ dist/
 .DS_Store
 coverage/
 *.log
+
+# Local HTTPS certificates and keys
+certs/
+*.pem
+*.crt
+*.key

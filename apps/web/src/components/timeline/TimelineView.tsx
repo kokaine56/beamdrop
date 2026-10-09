@@ -1,12 +1,9 @@
 import React, { useRef, useEffect, useState, useMemo } from 'react';
 import { clsx } from 'clsx';
 import {
-  ArrowUpDown,
   Check,
   Copy,
   ChevronDown,
-  Folder,
-  FileText,
 } from 'lucide-react';
 import {
   useTimelineStore,
@@ -14,25 +11,21 @@ import {
   type FileTransferEntry,
   type TextMessageEntry,
   type StickerEntry,
-  type SystemEventEntry,
 } from '../../stores/timeline-store';
 import { FileCard } from '../transfer/FileCard';
 import { FolderCard } from '../transfer/FolderCard';
 import { Lightbox } from '../transfer/Lightbox';
-import { Button } from '../../ui';
+import { PeerStatusCard } from '../layout/PeerStatusCard';
+import { MobileSendPanel } from '../transfer/MobileSendPanel';
 import { formatTimestamp } from '../../core/format';
 import { useToast } from '../../ui/Toast';
 
 export interface TimelineViewProps {
   peerName?: string;
-  onSelectFiles?: () => void;
-  onSelectFolder?: () => void;
 }
 
 export const TimelineView: React.FC<TimelineViewProps> = ({
   peerName = 'peer',
-  onSelectFiles,
-  onSelectFolder,
 }) => {
   const { entries } = useTimelineStore();
   const { toast } = useToast();
@@ -42,12 +35,20 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   const [previewEntry, setPreviewEntry] = useState<FileTransferEntry | null>(null);
   const [userScrolledUp, setUserScrolledUp] = useState(false);
 
+  // Filter out system events from polluting the file transfer timeline
+  const nonSystemEntries = useMemo(() => {
+    return entries.filter((e) => e.type !== 'system_event');
+  }, [entries]);
+
   // Group folder entries so multi-file folder drops are rendered into a single FolderCard
   const processedEntries = useMemo(() => {
-    const list: (AnyTimelineEntry | { type: 'grouped_folder'; id: string; folderName: string; files: FileTransferEntry[]; timestamp: number })[] = [];
+    const list: (
+      | AnyTimelineEntry
+      | { type: 'grouped_folder'; id: string; folderName: string; files: FileTransferEntry[]; timestamp: number }
+    )[] = [];
     const folderBuckets = new Map<string, FileTransferEntry[]>();
 
-    for (const item of entries) {
+    for (const item of nonSystemEntries) {
       if (item.type === 'file_transfer') {
         const file = item as FileTransferEntry;
         if (file.isFolder || (file.relativePath && file.relativePath.includes('/'))) {
@@ -69,11 +70,16 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
       list.push(item);
     }
     return list;
-  }, [entries]);
+  }, [nonSystemEntries]);
 
-  // Auto-scroll only when a NEW entry appears (not on every progress tick
-  // of existing entries) — with hundreds of entries the smooth scroll
-  // animation on each store update was a major main-thread cost.
+  // Total transfers count
+  const transferCount = useMemo(() => {
+    return processedEntries.filter(
+      (e) => e.type === 'file_transfer' || e.type === 'grouped_folder'
+    ).length;
+  }, [processedEntries]);
+
+  // Auto-scroll when a new entry is added
   const lastEntryId = processedEntries[processedEntries.length - 1]?.id;
   useEffect(() => {
     if (!userScrolledUp) {
@@ -113,145 +119,135 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="flex-1 w-full overflow-y-auto overscroll-contain px-4 sm:px-6 py-6 select-text"
+        className="flex-1 w-full overflow-y-auto overscroll-contain py-4 select-text box-border"
+        style={{
+          paddingLeft: 'max(16px, env(safe-area-inset-left))',
+          paddingRight: 'max(16px, env(safe-area-inset-right))',
+        }}
       >
-        <div className="max-w-[760px] mx-auto min-h-full flex flex-col justify-end space-y-4">
-          {/* Empty Connected State */}
-          {processedEntries.length === 0 ? (
-            <div className="my-auto py-12 flex flex-col items-center justify-center text-center select-none animate-in fade-in duration-200">
-              <div className="w-14 h-14 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-muted)] flex items-center justify-center mb-4">
-                <ArrowUpDown size={28} strokeWidth={1.75} />
+        <div className="w-full max-w-[720px] mx-auto flex flex-col space-y-4 box-border">
+          {/* Top Controls: Active Peer Row + Send Area (Consistent across Mobile & Desktop) */}
+          <div className="space-y-3 shrink-0">
+            <PeerStatusCard />
+            <MobileSendPanel peerName={peerName} />
+          </div>
+
+          {/* Transfers Section Header */}
+          <div className="pt-1 flex items-center justify-between border-b border-[var(--border)] pb-2 select-none">
+            <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+              Transfers {transferCount > 0 ? `· ${transferCount}` : ''}
+            </span>
+          </div>
+
+          {/* Transfer List Stream */}
+          <div className="flex flex-col space-y-2.5 min-h-0">
+            {processedEntries.length === 0 ? (
+              /* Compact Minimalist Empty State */
+              <div className="py-7 px-4 rounded-[var(--r-md)] bg-[var(--surface)] border border-[var(--border)] text-center select-none">
+                <p className="text-[13px] font-medium text-[var(--text)]">
+                  No transfers yet
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1">
+                  Files sent or received will appear here.
+                </p>
               </div>
-              <h2 className="text-[17px] font-semibold text-[var(--text)]">You’re connected</h2>
-              <p className="text-[13px] text-[var(--text-muted)] max-w-[280px] sm:max-w-xs mt-1.5 leading-relaxed">
-                Drop files here, paste from clipboard, or tap <span className="font-semibold text-[var(--text)]">+</span> to send to {peerName}.
-              </p>
+            ) : (
+              processedEntries.map((item, idx) => {
+                // 30 minute date separator logic
+                const prev = processedEntries[idx - 1];
+                const showSeparator = prev && item.timestamp - prev.timestamp > 30 * 60 * 1000;
 
-              {/* Desktop action buttons */}
-              <div className="hidden sm:flex items-center gap-2.5 mt-5">
-                <Button variant="secondary" size="sm" icon={<FileText size={14} />} onClick={onSelectFiles}>
-                  Send Files
-                </Button>
-                <Button variant="secondary" size="sm" icon={<Folder size={14} />} onClick={onSelectFolder}>
-                  Send Folder
-                </Button>
-              </div>
-            </div>
-          ) : (
-            processedEntries.map((item, idx) => {
-              // 30 minute date separator logic
-              const prev = processedEntries[idx - 1];
-              const showSeparator = prev && item.timestamp - prev.timestamp > 30 * 60 * 1000;
+                return (
+                  <React.Fragment key={item.id}>
+                    {showSeparator && (
+                      <div className="flex justify-center my-2 select-none">
+                        <span className="text-[10px] font-medium text-[var(--text-muted)] bg-[var(--surface-2)] px-2.5 py-0.5 rounded-full border border-[var(--border)]">
+                          {formatTimestamp(item.timestamp)}
+                        </span>
+                      </div>
+                    )}
 
-              return (
-                <React.Fragment key={item.id}>
-                  {showSeparator && (
-                    <div className="flex justify-center my-4 select-none">
-                      <span className="text-[11px] font-medium text-[var(--text-muted)] bg-[var(--surface-2)] px-2.5 py-0.5 rounded-full border border-[var(--border)]">
-                        {formatTimestamp(item.timestamp)}
-                      </span>
-                    </div>
-                  )}
+                    {/* 1. Grouped Folder */}
+                    {item.type === 'grouped_folder' && (
+                      <div className="w-full">
+                        <FolderCard
+                          folderName={(item as any).folderName}
+                          files={(item as any).files}
+                          peerName={peerName}
+                        />
+                      </div>
+                    )}
 
-                  {/* 1. Grouped Folder */}
-                  {item.type === 'grouped_folder' && (
-                    <div className="flex justify-center w-full">
-                      <FolderCard
-                        folderName={(item as any).folderName}
-                        files={(item as any).files}
-                        peerName={peerName}
-                      />
-                    </div>
-                  )}
+                    {/* 2. File Card */}
+                    {item.type === 'file_transfer' && (
+                      <div className="w-full">
+                        <FileCard
+                          entry={item as FileTransferEntry}
+                          peerName={peerName}
+                          onPreview={setPreviewEntry}
+                        />
+                      </div>
+                    )}
 
-                  {/* 2. File Card */}
-                  {item.type === 'file_transfer' && (
-                    <div
-                      className={clsx(
-                        'flex w-full',
-                        (item as FileTransferEntry).direction === 'sent' ? 'justify-end' : 'justify-start'
-                      )}
-                    >
-                      <FileCard
-                        entry={item as FileTransferEntry}
-                        peerName={peerName}
-                        onPreview={setPreviewEntry}
-                      />
-                    </div>
-                  )}
-
-                  {/* 3. Text Message Bubble */}
-                  {item.type === 'text_message' && (
-                    <div
-                      className={clsx(
-                        'flex w-full group',
-                        (item as TextMessageEntry).direction === 'sent' ? 'justify-end' : 'justify-start'
-                      )}
-                    >
+                    {/* 3. Text Message Bubble */}
+                    {item.type === 'text_message' && (
                       <div
                         className={clsx(
-                          'relative max-w-[82%] sm:max-w-[560px] p-3 rounded-[var(--r-lg)] space-y-1 shadow-xs transition-colors',
-                          (item as TextMessageEntry).direction === 'sent'
-                            ? 'bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--text)] rounded-br-[var(--r-sm)]'
-                            : 'bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] rounded-bl-[var(--r-sm)]'
+                          'flex w-full group',
+                          (item as TextMessageEntry).direction === 'sent' ? 'justify-end' : 'justify-start'
                         )}
                       >
-                        <p className="text-[14px] leading-relaxed break-word whitespace-pre-wrap select-text">
-                          {(item as TextMessageEntry).text}
-                        </p>
-
-                        <div className="flex items-center justify-end gap-1.5 text-[11px] text-[var(--text-muted)] select-none pt-0.5 font-mono tabular-nums">
-                          <span>{formatTimestamp(item.timestamp)}</span>
-                          {(item as TextMessageEntry).direction === 'sent' && (
-                            <Check size={11} strokeWidth={2.5} className="text-[var(--accent)]" />
+                        <div
+                          className={clsx(
+                            'relative max-w-[85%] sm:max-w-[480px] p-2.5 sm:p-3 rounded-[var(--r-md)] space-y-1 shadow-xs transition-colors',
+                            (item as TextMessageEntry).direction === 'sent'
+                              ? 'bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--text)] rounded-br-[var(--r-sm)]'
+                              : 'bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] rounded-bl-[var(--r-sm)]'
                           )}
-                          <button
-                            type="button"
-                            aria-label="Copy message text"
-                            onClick={() => handleCopyText((item as TextMessageEntry).text)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity ml-1 hover:text-[var(--text)] cursor-pointer"
-                          >
-                            <Copy size={11} />
-                          </button>
+                        >
+                          <p className="text-[13px] sm:text-[14px] leading-relaxed break-word whitespace-pre-wrap select-text">
+                            {(item as TextMessageEntry).text}
+                          </p>
+
+                          <div className="flex items-center justify-end gap-1.5 text-[10px] text-[var(--text-muted)] select-none pt-0.5 font-mono tabular-nums">
+                            <span>{formatTimestamp(item.timestamp)}</span>
+                            {(item as TextMessageEntry).direction === 'sent' && (
+                              <Check size={11} strokeWidth={2.5} className="text-[var(--accent)]" />
+                            )}
+                            <button
+                              type="button"
+                              aria-label="Copy message text"
+                              onClick={() => handleCopyText((item as TextMessageEntry).text)}
+                              className="opacity-0 group-hover:opacity-100 transition-opacity ml-1 hover:text-[var(--text)] cursor-pointer"
+                            >
+                              <Copy size={10} />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* 4. Sticker / Reaction */}
-                  {item.type === 'sticker' && (
-                    <div
-                      className={clsx(
-                        'flex w-full select-none',
-                        (item as StickerEntry).direction === 'sent' ? 'justify-end' : 'justify-start'
-                      )}
-                    >
-                      <div className="text-[48px] sm:text-[56px] leading-none py-1 filter drop-shadow-sm transition-transform hover:scale-110">
-                        {(item as StickerEntry).stickerId}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 5. System Event Pill */}
-                  {item.type === 'system_event' && (
-                    <div className="flex justify-center my-1 select-none">
-                      <div className="text-[11px] text-[var(--text-muted)] bg-[var(--surface-2)]/60 border border-[var(--border)]/60 px-3 py-1 rounded-[var(--r-pill)] flex items-center gap-1.5">
-                        <span className="font-medium text-[var(--text)]">
-                          {(item as SystemEventEntry).event}
-                        </span>
-                        {(item as SystemEventEntry).detail && (
-                          <span>· {(item as SystemEventEntry).detail}</span>
+                    {/* 4. Sticker / Reaction */}
+                    {item.type === 'sticker' && (
+                      <div
+                        className={clsx(
+                          'flex w-full select-none',
+                          (item as StickerEntry).direction === 'sent' ? 'justify-end' : 'justify-start'
                         )}
+                      >
+                        <div className="text-[32px] sm:text-[38px] leading-none py-1 filter drop-shadow-sm transition-transform hover:scale-110">
+                          {(item as StickerEntry).stickerId}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </React.Fragment>
-              );
-            })
-          )}
+                    )}
+                  </React.Fragment>
+                );
+              })
+            )}
+          </div>
 
-          {/* Bottom Anchor for Auto-scroll */}
-          <div ref={bottomRef} className="h-2 shrink-0" />
+          {/* Bottom spacing anchor to ensure last transfer card clears bottom dock */}
+          <div ref={bottomRef} className="h-3 shrink-0" />
         </div>
       </div>
 
@@ -260,7 +256,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
         <button
           type="button"
           onClick={scrollToBottom}
-          className="fixed bottom-20 right-6 z-40 bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border)] shadow-lg px-3 py-1.5 rounded-full text-[12px] font-medium flex items-center gap-1.5 cursor-pointer hover:bg-[var(--surface)] transition-all animate-in fade-in slide-in-from-bottom-2 select-none"
+          className="fixed bottom-20 right-6 z-40 bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border)] shadow-lg px-3 py-1.5 rounded-full text-[12px] font-medium flex items-center gap-1.5 cursor-pointer hover:bg-[var(--surface)] transition-all animate-in fade-in select-none"
         >
           <ChevronDown size={14} />
           <span>New messages</span>

@@ -7,6 +7,229 @@
     4
   ],
   "sizeMB": 64,
-  "ts": "2026-10-08T13:09:57.718Z",
-  "points": []
+  "ts": "2026-10-08T16:25:33.722Z",
+  "points": [
+    {
+      "files": 2,
+      "wallMs": 9265,
+      "aggregateMbps": 13.82,
+      "cpu": {
+        "host": {
+          "taskMs": 850,
+          "scriptMs": 322,
+          "layoutMs": 5,
+          "styleMs": 4,
+          "compileMs": 0
+        },
+        "guest": {
+          "taskMs": 2209,
+          "scriptMs": 515,
+          "layoutMs": 302,
+          "styleMs": 214,
+          "compileMs": 0
+        }
+      },
+      "hostHeapMB": 131,
+      "guestHeapMB": 20,
+      "senderTotals": {
+        "sentBytes": 134219784,
+        "recvBytes": 0,
+        "readMs": 1343,
+        "hashMs": 904,
+        "hashBytes": 134217728,
+        "writeMs": 0,
+        "writeBytes": 0,
+        "enqueueWaitMs": 9767,
+        "creditWaitMs": 8947,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 6,
+        "bufferedAvgBytes": 28257732,
+        "bufferedEmptyPct": 2,
+        "bufferedHighPct": 91,
+        "bufferedSamples": 90
+      },
+      "receiverTotals": {
+        "sentBytes": 0,
+        "recvBytes": 134219784,
+        "readMs": 0,
+        "hashMs": 742,
+        "hashBytes": 134217728,
+        "writeMs": 151,
+        "writeBytes": 134217728,
+        "enqueueWaitMs": 0,
+        "creditWaitMs": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 24,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 100,
+        "bufferedHighPct": 0,
+        "bufferedSamples": 89
+      },
+      "completed": 2,
+      "shas": [
+        {
+          "name": "bench-conc-0.bin",
+          "sha": "40359756a3bdf573f0c1b5f78f5ab643bc27324ea5e4081a9d65f9d4eeb28792"
+        },
+        {
+          "name": "bench-conc-1.bin",
+          "sha": "40359756a3bdf573f0c1b5f78f5ab643bc27324ea5e4081a9d65f9d4eeb28792"
+        }
+      ]
+    },
+    {
+      "files": 3,
+      "wallMs": 14880,
+      "aggregateMbps": 12.9,
+      "cpu": {
+        "host": {
+          "taskMs": 1367,
+          "scriptMs": 566,
+          "layoutMs": 2,
+          "styleMs": 6,
+          "compileMs": 0
+        },
+        "guest": {
+          "taskMs": 4990,
+          "scriptMs": 1061,
+          "layoutMs": 609,
+          "styleMs": 517,
+          "compileMs": 0
+        }
+      },
+      "hostHeapMB": 80,
+      "guestHeapMB": 17,
+      "senderTotals": {
+        "sentBytes": 201329676,
+        "recvBytes": 0,
+        "readMs": 4284,
+        "hashMs": 1640,
+        "hashBytes": 201324544,
+        "writeMs": 0,
+        "writeBytes": 0,
+        "enqueueWaitMs": 24235,
+        "creditWaitMs": 21985,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 12,
+        "bufferedAvgBytes": 42193065,
+        "bufferedEmptyPct": 1,
+        "bufferedHighPct": 94,
+        "bufferedSamples": 145
+      },
+      "receiverTotals": {
+        "sentBytes": 0,
+        "recvBytes": 201329676,
+        "readMs": 0,
+        "hashMs": 1150,
+        "hashBytes": 201326592,
+        "writeMs": 235,
+        "writeBytes": 201325568,
+        "enqueueWaitMs": 0,
+        "creditWaitMs": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 55,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 100,
+        "bufferedHighPct": 0,
+        "bufferedSamples": 148
+      },
+      "completed": 3,
+      "shas": [
+        {
+          "name": "bench-conc-0.bin",
+          "sha": "40359756a3bdf573f0c1b5f78f5ab643bc27324ea5e4081a9d65f9d4eeb28792"
+        },
+        {
+          "name": "bench-conc-1.bin",
+          "sha": "40359756a3bdf573f0c1b5f78f5ab643bc27324ea5e4081a9d65f9d4eeb28792"
+        },
+        {
+          "name": "bench-conc-2.bin",
+          "sha": "40359756a3bdf573f0c1b5f78f5ab643bc27324ea5e4081a9d65f9d4eeb28792"
+        }
+      ]
+    },
+    {
+      "files": 4,
+      "wallMs": 19581,
+      "aggregateMbps": 13.07,
+      "cpu": {
+        "host": {
+          "taskMs": 2162,
+          "scriptMs": 944,
+          "layoutMs": 5,
+          "styleMs": 4,
+          "compileMs": 0
+        },
+        "guest": {
+          "taskMs": 5491,
+          "scriptMs": 1202,
+          "layoutMs": 614,
+          "styleMs": 585,
+          "compileMs": 0
+        }
+      },
+      "hostHeapMB": 57,
+      "guestHeapMB": 19,
+      "senderTotals": {
+        "sentBytes": 268439568,
+        "recvBytes": 0,
+        "readMs": 5672,
+        "hashMs": 2634,
+        "hashBytes": 268435456,
+        "writeMs": 0,
+        "writeBytes": 0,
+        "enqueueWaitMs": 26186,
+        "creditWaitMs": 23900,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 15,
+        "bufferedAvgBytes": 35046622,
+        "bufferedEmptyPct": 2,
+        "bufferedHighPct": 91,
+        "bufferedSamples": 189
+      },
+      "receiverTotals": {
+        "sentBytes": 0,
+        "recvBytes": 268439568,
+        "readMs": 0,
+        "hashMs": 1503,
+        "hashBytes": 268435456,
+        "writeMs": 328,
+        "writeBytes": 268434432,
+        "enqueueWaitMs": 0,
+        "creditWaitMs": 0,
+        "longTasks": 0,
+        "longTaskMs": 0,
+        "uiUpdates": 61,
+        "bufferedAvgBytes": 0,
+        "bufferedEmptyPct": 100,
+        "bufferedHighPct": 0,
+        "bufferedSamples": 195
+      },
+      "completed": 4,
+      "shas": [
+        {
+          "name": "bench-conc-0.bin",
+          "sha": "40359756a3bdf573f0c1b5f78f5ab643bc27324ea5e4081a9d65f9d4eeb28792"
+        },
+        {
+          "name": "bench-conc-1.bin",
+          "sha": "40359756a3bdf573f0c1b5f78f5ab643bc27324ea5e4081a9d65f9d4eeb28792"
+        },
+        {
+          "name": "bench-conc-2.bin",
+          "sha": "40359756a3bdf573f0c1b5f78f5ab643bc27324ea5e4081a9d65f9d4eeb28792"
+        },
+        {
+          "name": "bench-conc-3.bin",
+          "sha": "40359756a3bdf573f0c1b5f78f5ab643bc27324ea5e4081a9d65f9d4eeb28792"
+        }
+      ]
+    }
+  ]
 }

@@ -8,6 +8,7 @@ import type {
   IceServerConfig,
 } from '@beamdrop/protocol';
 import { DEFAULT_SETTINGS } from '@beamdrop/protocol';
+import type { DeviceCapabilities } from '../core/capabilities';
 
 // ─── App Store ──────────────────────────────────────────────────────────────
 
@@ -21,6 +22,17 @@ interface AppState {
   qrUrl: string | null;
   iceServers: IceServerConfig[];
   selectedInterface: string | null;
+  availableInterfaces: Array<{ ip: string; name: string }>;
+  hasCaCert: boolean;
+
+  // Verified SSL Tunnel (for zero-warning mobile pairing)
+  tunnelUrl: string | null;
+  tunnelActive: boolean;
+  tunnelAvailable: boolean;
+  linkMode: 'tunnel' | 'lan';
+
+  // Capabilities
+  capabilities: DeviceCapabilities | null;
 
   // Connection
   connectionType: ConnectionType | null;
@@ -43,6 +55,18 @@ interface AppState {
   setSessionState: (state: SessionState) => void;
   setRole: (role: PeerRole) => void;
   setQrUrl: (url: string, selectedInterface?: string) => void;
+  setNetworkInfo: (info: {
+    selectedInterface?: string;
+    available?: Array<{ ip: string; name: string }>;
+    hasCaCert?: boolean;
+    tunnelUrl?: string | null;
+    tunnelActive?: boolean;
+    tunnelAvailable?: boolean;
+  }) => void;
+  setTunnelInfo: (info: { tunnelUrl?: string | null; tunnelActive?: boolean; tunnelAvailable?: boolean }) => void;
+  setLinkMode: (mode: 'tunnel' | 'lan') => void;
+  switchInterfaceIp: (ip: string) => void;
+  setCapabilities: (capabilities: DeviceCapabilities) => void;
   setConnected: (connected: boolean, type?: ConnectionType) => void;
   setWebRTCState: (state: RTCPeerConnectionState | 'new') => void;
   setRemoteDevice: (device: DeviceInfo) => void;
@@ -89,6 +113,15 @@ export const useAppStore = create<AppState>((set) => ({
   qrUrl: null,
   iceServers: [],
   selectedInterface: null,
+  availableInterfaces: [],
+  hasCaCert: false,
+
+  tunnelUrl: null,
+  tunnelActive: false,
+  tunnelAvailable: false,
+  linkMode: 'tunnel',
+
+  capabilities: null,
 
   connectionType: null,
   isConnected: false,
@@ -114,6 +147,99 @@ export const useAppStore = create<AppState>((set) => ({
   setRole: (role) => set({ role }),
 
   setQrUrl: (qrUrl, selectedInterface) => set({ qrUrl, selectedInterface: selectedInterface ?? null }),
+
+  setNetworkInfo: (info) =>
+    set((state) => {
+      const nextTunnelUrl = info.tunnelUrl !== undefined ? info.tunnelUrl : state.tunnelUrl;
+      const nextActive = typeof info.tunnelActive === 'boolean' ? info.tunnelActive : state.tunnelActive;
+      const nextAvailable = typeof info.tunnelAvailable === 'boolean' ? info.tunnelAvailable : state.tunnelAvailable;
+
+      // Automatically default linkMode to tunnel if active tunnel is present
+      const nextLinkMode = nextTunnelUrl && nextActive ? 'tunnel' : (state.linkMode === 'tunnel' && !nextActive ? 'lan' : state.linkMode);
+
+      return {
+        selectedInterface: info.selectedInterface ?? state.selectedInterface,
+        availableInterfaces: info.available ?? state.availableInterfaces,
+        hasCaCert: typeof info.hasCaCert === 'boolean' ? info.hasCaCert : state.hasCaCert,
+        tunnelUrl: nextTunnelUrl,
+        tunnelActive: nextActive,
+        tunnelAvailable: nextAvailable,
+        linkMode: nextLinkMode,
+      };
+    }),
+
+  setTunnelInfo: (info) =>
+    set((state) => {
+      const nextTunnelUrl = info.tunnelUrl !== undefined ? info.tunnelUrl : state.tunnelUrl;
+      const nextActive = typeof info.tunnelActive === 'boolean' ? info.tunnelActive : state.tunnelActive;
+      const nextAvailable = typeof info.tunnelAvailable === 'boolean' ? info.tunnelAvailable : state.tunnelAvailable;
+
+      let nextQrUrl = state.qrUrl;
+      if (nextTunnelUrl && nextActive && state.linkMode === 'tunnel' && state.qrUrl) {
+        try {
+          const oldUrl = new URL(state.qrUrl);
+          const tunnelObj = new URL(nextTunnelUrl);
+          oldUrl.protocol = tunnelObj.protocol;
+          oldUrl.host = tunnelObj.host;
+          nextQrUrl = oldUrl.toString();
+        } catch {
+          // ignore
+        }
+      }
+
+      return {
+        tunnelUrl: nextTunnelUrl,
+        tunnelActive: nextActive,
+        tunnelAvailable: nextAvailable,
+        qrUrl: nextQrUrl,
+      };
+    }),
+
+  setLinkMode: (mode) =>
+    set((state) => {
+      if (!state.qrUrl) return { linkMode: mode };
+      try {
+        const url = new URL(state.qrUrl);
+        if (mode === 'tunnel' && state.tunnelUrl && state.tunnelActive) {
+          const tunnelObj = new URL(state.tunnelUrl);
+          url.protocol = tunnelObj.protocol;
+          url.host = tunnelObj.host;
+        } else if (mode === 'lan') {
+          const selected = state.availableInterfaces.find((i) => i.name === state.selectedInterface);
+          const ip = selected ? selected.ip : (state.availableInterfaces[0]?.ip || 'localhost');
+          url.protocol = window.location.protocol;
+          url.hostname = ip;
+          url.port = window.location.port || (window.location.protocol === 'https:' ? '443' : '80');
+        }
+        return {
+          linkMode: mode,
+          qrUrl: url.toString(),
+        };
+      } catch {
+        return { linkMode: mode };
+      }
+    }),
+
+  switchInterfaceIp: (ip: string) =>
+    set((state) => {
+      if (!state.qrUrl) return {};
+      try {
+        const url = new URL(state.qrUrl);
+        url.protocol = window.location.protocol;
+        url.hostname = ip;
+        url.port = window.location.port || (window.location.protocol === 'https:' ? '443' : '80');
+        const matched = state.availableInterfaces.find((i) => i.ip === ip);
+        return {
+          qrUrl: url.toString(),
+          selectedInterface: matched ? matched.name : state.selectedInterface,
+          linkMode: 'lan', // switching explicit LAN IP chooses LAN mode
+        };
+      } catch {
+        return {};
+      }
+    }),
+
+  setCapabilities: (capabilities) => set({ capabilities }),
 
   setConnected: (isConnected, connectionType) =>
     set({
@@ -144,7 +270,7 @@ export const useAppStore = create<AppState>((set) => ({
     }),
 
   reset: () =>
-    set({
+    set((state) => ({
       sessionId: null,
       hostToken: null,
       secret: null,
@@ -153,11 +279,18 @@ export const useAppStore = create<AppState>((set) => ({
       qrUrl: null,
       iceServers: [],
       selectedInterface: null,
+      availableInterfaces: [],
+      hasCaCert: false,
+      tunnelUrl: state.tunnelUrl,
+      tunnelActive: state.tunnelActive,
+      tunnelAvailable: state.tunnelAvailable,
+      linkMode: state.linkMode,
+      capabilities: null,
       connectionType: null,
       isConnected: false,
       webRTCState: 'new',
       remoteDevice: null,
       error: null,
       isLoading: false,
-    }),
+    })),
 }));

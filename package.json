@@ -11,6 +11,7 @@
     "node": ">=20.0.0"
   },
   "scripts": {
+    "certs": "node scripts/generate-certs.js",
     "dev": "concurrently \"npm run dev:web\" \"npm run dev:signaling\" \"npm run dev --workspace=@beamdrop/protocol\"",
     "dev:web": "npm run dev --workspace=@beamdrop/web",
     "dev:signaling": "npm run dev --workspace=@beamdrop/signaling",
@@ -19,7 +20,8 @@
     "build:signaling": "npm run build --workspace=@beamdrop/signaling",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "npm run lint --workspaces",
-    "test": "npm run test --workspaces"
+    "test": "npm run test --workspaces",
+    "bench:transfer": "node scripts/bench.mjs perf --size=256 --label=v2-defaults256 && node scripts/bench.mjs matrix"
   },
   "devDependencies": {
     "concurrently": "^10.0.5",

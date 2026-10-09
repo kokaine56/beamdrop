@@ -25,6 +25,7 @@ export interface FileTransferEntry extends TimelineEntry {
   isFolder: boolean;
   relativePath?: string;
   blobUrl?: string;
+  error?: string;
 }
 
 export interface TextMessageEntry extends TimelineEntry {

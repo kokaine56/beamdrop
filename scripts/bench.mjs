@@ -692,7 +692,8 @@ async function cmdConc() {
             ).length;
           return done >= n;
         },
-        { arg: files, timeout: pipelineTimeout(bytes * files) }
+        { timeout: pipelineTimeout(bytes * files) },
+        files
       );
       const wallMs = Date.now() - t0;
       const cpu1 = await cpuPair(hostCdp, guestCdp);
@@ -701,7 +702,7 @@ async function cmdConc() {
       out.points.push({
         files,
         wallMs,
-        aggregateMbps: Number(((bytes * files) / wallMs).toFixed(2)),
+        aggregateMbps: Number(((bytes * files) / (wallMs / 1000) / (1024 * 1024)).toFixed(2)),
         cpu: cpuPairDiff(cpu0, cpu1),
         hostHeapMB: host.heapMB,
         guestHeapMB: guest.heapMB,
@@ -757,6 +758,142 @@ async function cmdRelay() {
     stopServers();
   }
   return out;
+}
+
+/**
+ * Aggregate all v2-*.json evidence into docs/bench/transfer-performance.json
+ * (offline — no servers/browser needed). Run after the bench suite.
+ */
+async function cmdMatrix() {
+  const read = (file) => {
+    const p = join(OUT_DIR, file);
+    return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null;
+  };
+  const pipe = (label) => {
+    const d = read(`${label}-perf.json`);
+    if (!d?.pipeline?.tx) return null;
+    const rx = d.pipeline.guest?.results?.find((r) => r.mode === 'pipeline' && r.role === 'receiver');
+    return {
+      txMbps: d.pipeline.tx.mbps,
+      rxMbps: rx?.mbps ?? null,
+      wallMs: d.pipeline.tx.sendMs,
+      ttfbMs: rx?.firstByteMs ?? null,
+      heapMB: { host: d.pipeline.host?.heapMB ?? null, guest: d.pipeline.guest?.heapMB ?? null },
+      totals: { sender: d.pipeline.host?.totals ?? null, receiver: d.pipeline.guest?.totals ?? null },
+      cpu: d.pipeline.cpu ?? null,
+      knobs: d.knobs ?? null,
+      settings: d.settings ?? null,
+    };
+  };
+  const link = (label) => {
+    const d = read(`${label}-perf.json`);
+    if (!d?.linkHostToGuest?.tx) return null;
+    return { txMbps: d.linkHostToGuest.tx.mbps, heapMB: d.linkHostToGuest.host?.heapMB ?? null };
+  };
+  const verify = (label) => {
+    const d = read(`${label}-verify.json`);
+    return d?.checks ?? null;
+  };
+  const points = (label, cmd) => read(`${label}-${cmd}.json`)?.points ?? null;
+
+  const matrix = {
+    ts: new Date().toISOString(),
+    generatedBy: 'node scripts/bench.mjs matrix',
+    environment: {
+      note: 'headless Chrome host+guest pair on one machine over a USB-tethered LAN (direct candidate); flaky wire, treat ±10% as run noise',
+      baselineConfig: 'pre-change defaults: chunk 64 KiB, channels 2, credits 2, progress UI 80 ms',
+    },
+    baseline: {
+      link256: link('v2-b256'),
+      link100: link('v2-b100'),
+      pipeline: { '32MB': pipe('v2-b32'), '100MB': pipe('v2-b100'), '256MB': pipe('v2-b256') },
+      verify: verify('v2-bverify'),
+      verify1GbMbps: read('v2-bverify-verify.json')?.gb1?.mbps ?? null,
+    },
+    attribution256: pipe('v2-parity'),
+    experiments: {
+      hashOff256: pipe('v2-nohash'),
+      chunkSweep: points('v2-psweep', 'sweep'),
+      channels: points('v2-ch', 'channels'),
+      backpressure: points('v2-bp', 'bp'),
+      credits: points('v2-cr', 'credits'),
+      uiThrottle: [...(points('v2-ui', 'ui') ?? []), ...(points('v2-ui2', 'ui') ?? [])],
+      stack256: {
+        ui750: pipe('v2-ui750x256'),
+        ui750Credits4Chunk256: pipe('v2-ck05'),
+        ui750Channels3: pipe('v2-ck06'),
+        fullStackKnobs: pipe('v2-stackx256'),
+      },
+    },
+    changes: [
+      {
+        file: 'apps/web/src/core/transfer.ts',
+        change: 'progressTick UI budget 80 ms → 750 ms (UI_UPDATE_DEFAULT_MS)',
+        why: 'receiver/sender React re-renders were the only saturated stage (guest task 10.2 s of 22.8 s wall)',
+        evidence: ['docs/bench/v2-ui-ui.json', 'docs/bench/v2-ui2-ui.json (11.4→14.6 MB/s, guestCPU 2818→610 ms)', 'docs/bench/v2-ui750x256-perf.json'],
+      },
+      {
+        file: 'apps/web/src/core/transfer.ts',
+        change: 'initial sender-worker credits 2 → 4 (initialCredits())',
+        why: 'worker idle 75% waiting on credit grants',
+        evidence: ['docs/bench/v2-cr-credits.json (10.5→11.5 MB/s)'],
+      },
+      {
+        file: 'apps/web/src/core/transfer.ts',
+        change: 'file channels 2 → 3 (fileChannelCount())',
+        why: 'extra striped SCTP stream raises sustained fill',
+        evidence: ['docs/bench/v2-ck06-perf.json', 'docs/bench/v2-stackx256-perf.json'],
+      },
+      {
+        file: 'packages/protocol/src/constants.ts',
+        change: 'DEFAULT_CHUNK_SIZE 64 KiB → 256 KiB',
+        why: 'fewer SCTP datagrams per MiB; peak of chunk sweep, better TTFB',
+        evidence: ['docs/bench/v2-psweep-sweep.json (12.4 @256 KiB vs 12.06 @64, ttfb 168→109 ms)'],
+      },
+      {
+        file: 'apps/web/src/core/webrtc.ts',
+        change: "SCTP priorities: control channel 'high', file channels 'low'",
+        why: 'text latency spiked to 700 ms once the deeper file pipeline queued ahead of control messages; restores it to ~234 ms without giving up throughput',
+        evidence: ['docs/bench/v2-verify-final-verify.json (B FAIL 700 ms)', 'docs/bench/v2-verify-final2-verify.json (B PASS 234 ms)'],
+      },
+      {
+        file: 'apps/web/src/core/transfer.ts',
+        change: 'receiver worker ready timeout scales 3 s + 2 s/GiB (cap 15 s)',
+        why: 'OPFS sync-handle create/truncate on ≥2 GB files exceeded the fixed 3 s window → memory fallback → transfer failed',
+        evidence: ['docs/bench/v2-sizes-sizes.json (2048/3072 MB pass after fix)'],
+      },
+    ],
+    finalDefaults: {
+      pipeline256: pipe('v2-defaults256'),
+      verify: verify('v2-verify-vfinal') ?? verify('v2-verify-final2'),
+      verify1GbMbps: read('v2-verify-vfinal-verify.json')?.checks?.['1gb-hash-verify']?.detail
+        ?? read('v2-verify-final2-verify.json')?.checks?.['1gb-hash-verify']?.detail ?? null,
+      sizes: points('v2-sizes', 'sizes'),
+      concurrency: points('v2-conc', 'conc'),
+    },
+    failedExperiments: {
+      backpressureGe16MiB: 'buffering beyond the per-channel SCTP send queue throws OperationError "RTCDataChannel send queue is full" and kills the transfer — keep high ≤ 8 MiB (docs/bench/v2-bp-bp.json)',
+      relayOnly: read('v2-relay-relay.json'),
+      relayNote: 'iceTransportPolicy relay fails without a TURN server; not testable on this LAN — data path identical once connected',
+    },
+    headline: null,
+  };
+
+  const base = matrix.baseline.pipeline['256MB']?.txMbps ?? null;
+  const fin = matrix.finalDefaults.pipeline256?.txMbps ?? null;
+  matrix.headline = {
+    pipeline256BaselineMbps: base,
+    pipeline256FinalMbps: fin,
+    gainPct: base && fin ? Math.round((fin / base - 1) * 100) : null,
+    verify1GbBaselineMbps: matrix.baseline.verify1GbMbps,
+    verify1GbFinalDetail: matrix.finalDefaults.verify1GbMbps,
+  };
+
+  const file = join(OUT_DIR, 'transfer-performance.json');
+  writeFileSync(file, JSON.stringify(matrix, null, 2));
+  console.log(`[bench] wrote ${file}`);
+  console.log('[bench] headline:', JSON.stringify(matrix.headline));
+  return matrix;
 }
 
 async function cmdVerify() {
@@ -977,10 +1114,13 @@ const commands = {
   sizes: cmdSizes,
   conc: cmdConc,
   relay: cmdRelay,
+  matrix: cmdMatrix,
 };
 const fn = commands[CMD];
 if (!fn) {
-  console.error(`Unknown command "${CMD}". Use: perf | sweep | verify | channels | bp | credits | ui | sizes | conc | relay`);
+  console.error(
+    `Unknown command "${CMD}". Use: perf | sweep | verify | channels | bp | credits | ui | sizes | conc | relay | matrix`
+  );
   process.exit(2);
 }
 

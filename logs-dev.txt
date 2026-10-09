@@ -200,3 +200,377 @@
 [1] {"level":30,"time":1791465306764,"pid":30020,"hostname":"KRYPTON","reqId":"req-1n","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":60574},"msg":"incoming request"}
 [1] {"level":30,"time":1791465306769,"pid":30020,"hostname":"KRYPTON","reqId":"req-1n","res":{"statusCode":200},"responseTime":4.687100000213832,"msg":"request completed"}
 [1] {"level":30,"time":1791465306790,"pid":30020,"hostname":"KRYPTON","reqId":"req-1o","req":{"method":"GET","url":"/ws","host":"10.244.144.172:5173","remoteAddress":"127.0.0.1","remotePort":49703},"msg":"incoming request"}
+[1] {"level":30,"time":1791465327294,"pid":30020,"hostname":"KRYPTON","reqId":"req-1p","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":49941},"msg":"incoming request"}
+[1] {"level":30,"time":1791465327296,"pid":30020,"hostname":"KRYPTON","reqId":"req-1p","res":{"statusCode":201},"responseTime":2.085800000000745,"msg":"request completed"}
+[1] {"level":30,"time":1791465327332,"pid":30020,"hostname":"KRYPTON","reqId":"req-1q","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":49943},"msg":"incoming request"}
+[1] {"level":30,"time":1791465327342,"pid":30020,"hostname":"KRYPTON","reqId":"req-1q","res":{"statusCode":200},"responseTime":9.20339999999851,"msg":"request completed"}
+[1] {"level":30,"time":1791465327353,"pid":30020,"hostname":"KRYPTON","reqId":"req-1r","req":{"method":"GET","url":"/ws","host":"10.244.144.172:5173","remoteAddress":"127.0.0.1","remotePort":56790},"msg":"incoming request"}
+[1] {"level":30,"time":1791465875149,"pid":30020,"hostname":"KRYPTON","reqId":"req-1s","req":{"method":"GET","url":"/","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":59480},"msg":"incoming request"}
+[1] {"level":30,"time":1791465875151,"pid":30020,"hostname":"KRYPTON","reqId":"req-1s","res":{"statusCode":200},"responseTime":2.5139999999664724,"msg":"request completed"}
+[1] {"level":30,"time":1791465876965,"pid":30020,"hostname":"KRYPTON","reqId":"req-1t","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":59900},"msg":"incoming request"}
+[1] {"level":30,"time":1791465876968,"pid":30020,"hostname":"KRYPTON","reqId":"req-1t","res":{"statusCode":201},"responseTime":2.504600000102073,"msg":"request completed"}
+[1] {"level":30,"time":1791465876994,"pid":30020,"hostname":"KRYPTON","reqId":"req-1u","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":59902},"msg":"incoming request"}
+[1] {"level":30,"time":1791465877001,"pid":30020,"hostname":"KRYPTON","reqId":"req-1u","res":{"statusCode":200},"responseTime":7.033100000116974,"msg":"request completed"}
+[1] {"level":30,"time":1791465877018,"pid":30020,"hostname":"KRYPTON","reqId":"req-1v","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":64757},"msg":"incoming request"}
+[1] {"level":30,"time":1791465877553,"pid":30020,"hostname":"KRYPTON","reqId":"req-1w","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":54109},"msg":"incoming request"}
+[0] [2m6:56:34 PM[22m [31m[1m[vite][22m[39m [31mws proxy socket error:[39m
+[0] Error: read ECONNRESET
+[0]     at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+[0] [2m6:56:34 PM[22m [31m[1m[vite][22m[39m [31mws proxy socket error:[39m
+[0] Error: read ECONNRESET
+[0]     at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+[1] {"level":30,"time":1791466007708,"pid":30020,"hostname":"KRYPTON","reqId":"req-1x","req":{"method":"GET","url":"/","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":56698},"msg":"incoming request"}
+[1] {"level":30,"time":1791466007718,"pid":30020,"hostname":"KRYPTON","reqId":"req-1x","res":{"statusCode":200},"responseTime":9.53070000000298,"msg":"request completed"}
+[1] {"level":30,"time":1791466009462,"pid":30020,"hostname":"KRYPTON","reqId":"req-1y","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":65513},"msg":"incoming request"}
+[1] {"level":30,"time":1791466009463,"pid":30020,"hostname":"KRYPTON","reqId":"req-1y","res":{"statusCode":201},"responseTime":0.767400000244379,"msg":"request completed"}
+[1] {"level":30,"time":1791466009490,"pid":30020,"hostname":"KRYPTON","reqId":"req-1z","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":65515},"msg":"incoming request"}
+[1] {"level":30,"time":1791466009497,"pid":30020,"hostname":"KRYPTON","reqId":"req-1z","res":{"statusCode":200},"responseTime":6.443699999712408,"msg":"request completed"}
+[1] {"level":30,"time":1791466009517,"pid":30020,"hostname":"KRYPTON","reqId":"req-20","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":55481},"msg":"incoming request"}
+[1] {"level":30,"time":1791466010192,"pid":30020,"hostname":"KRYPTON","reqId":"req-21","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":49620},"msg":"incoming request"}
+[1] {"level":30,"time":1791475290485,"pid":30020,"hostname":"KRYPTON","reqId":"req-22","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":64248},"msg":"incoming request"}
+[1] {"level":30,"time":1791475290508,"pid":30020,"hostname":"KRYPTON","reqId":"req-22","res":{"statusCode":201},"responseTime":17.839599998667836,"msg":"request completed"}
+[1] {"level":30,"time":1791475290514,"pid":30020,"hostname":"KRYPTON","reqId":"req-23","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":64250},"msg":"incoming request"}
+[1] {"level":30,"time":1791475290531,"pid":30020,"hostname":"KRYPTON","reqId":"req-23","res":{"statusCode":200},"responseTime":16.29979999922216,"msg":"request completed"}
+[1] {"level":30,"time":1791475290544,"pid":30020,"hostname":"KRYPTON","reqId":"req-24","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":53045},"msg":"incoming request"}
+[0] [2m9:32:30 PM[22m [31m[1m[vite][22m[39m [31mws proxy socket error:[39m
+[0] Error: read ECONNRESET
+[0]     at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+[1] {"level":30,"time":1791475423456,"pid":30020,"hostname":"KRYPTON","reqId":"req-25","req":{"method":"GET","url":"/","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":49320},"msg":"incoming request"}
+[1] {"level":30,"time":1791475423468,"pid":30020,"hostname":"KRYPTON","reqId":"req-25","res":{"statusCode":200},"responseTime":11.707299999892712,"msg":"request completed"}
+[1] {"level":30,"time":1791475425963,"pid":30020,"hostname":"KRYPTON","reqId":"req-26","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":52427},"msg":"incoming request"}
+[1] {"level":30,"time":1791475425965,"pid":30020,"hostname":"KRYPTON","reqId":"req-26","res":{"statusCode":201},"responseTime":1.4261000007390976,"msg":"request completed"}
+[1] {"level":30,"time":1791475425996,"pid":30020,"hostname":"KRYPTON","reqId":"req-27","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":52429},"msg":"incoming request"}
+[1] {"level":30,"time":1791475426007,"pid":30020,"hostname":"KRYPTON","reqId":"req-27","res":{"statusCode":200},"responseTime":11.05070000141859,"msg":"request completed"}
+[1] {"level":30,"time":1791475426055,"pid":30020,"hostname":"KRYPTON","reqId":"req-28","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":65177},"msg":"incoming request"}
+[1] {"level":30,"time":1791475426909,"pid":30020,"hostname":"KRYPTON","reqId":"req-29","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":50198},"msg":"incoming request"}
+[1] {"level":30,"time":1791475897607,"pid":30020,"hostname":"KRYPTON","reqId":"req-2a","req":{"method":"GET","url":"/","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":54995},"msg":"incoming request"}
+[1] {"level":30,"time":1791475897610,"pid":30020,"hostname":"KRYPTON","reqId":"req-2a","res":{"statusCode":200},"responseTime":2.106200000271201,"msg":"request completed"}
+[1] {"level":30,"time":1791475899489,"pid":30020,"hostname":"KRYPTON","reqId":"req-2b","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":54094},"msg":"incoming request"}
+[1] {"level":30,"time":1791475899492,"pid":30020,"hostname":"KRYPTON","reqId":"req-2b","res":{"statusCode":201},"responseTime":2.2212000004947186,"msg":"request completed"}
+[1] {"level":30,"time":1791475899532,"pid":30020,"hostname":"KRYPTON","reqId":"req-2c","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":54096},"msg":"incoming request"}
+[1] {"level":30,"time":1791475899539,"pid":30020,"hostname":"KRYPTON","reqId":"req-2c","res":{"statusCode":200},"responseTime":6.435300000011921,"msg":"request completed"}
+[1] {"level":30,"time":1791475899553,"pid":30020,"hostname":"KRYPTON","reqId":"req-2d","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":58376},"msg":"incoming request"}
+[1] {"level":30,"time":1791475900135,"pid":30020,"hostname":"KRYPTON","reqId":"req-2e","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":57234},"msg":"incoming request"}
+[1] {"level":30,"time":1791476409125,"pid":30020,"hostname":"KRYPTON","reqId":"req-2f","req":{"method":"GET","url":"/","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":54978},"msg":"incoming request"}
+[1] {"level":30,"time":1791476409142,"pid":30020,"hostname":"KRYPTON","reqId":"req-2f","res":{"statusCode":200},"responseTime":15.868300000205636,"msg":"request completed"}
+[1] {"level":30,"time":1791476411112,"pid":30020,"hostname":"KRYPTON","reqId":"req-2g","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":49175},"msg":"incoming request"}
+[1] {"level":30,"time":1791476411125,"pid":30020,"hostname":"KRYPTON","reqId":"req-2g","res":{"statusCode":201},"responseTime":13.193099999800324,"msg":"request completed"}
+[1] {"level":30,"time":1791476411149,"pid":30020,"hostname":"KRYPTON","reqId":"req-2h","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":49177},"msg":"incoming request"}
+[1] {"level":30,"time":1791476411159,"pid":30020,"hostname":"KRYPTON","reqId":"req-2h","res":{"statusCode":200},"responseTime":9.395400000736117,"msg":"request completed"}
+[1] {"level":30,"time":1791476411192,"pid":30020,"hostname":"KRYPTON","reqId":"req-2i","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":53110},"msg":"incoming request"}
+[1] {"level":30,"time":1791476412035,"pid":30020,"hostname":"KRYPTON","reqId":"req-2j","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":49842},"msg":"incoming request"}
+[0] [2m9:53:04 PM[22m [31m[1m[vite][22m[39m [31mws proxy socket error:[39m
+[0] Error: read ECONNRESET
+[0]     at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+[0] [2m9:53:04 PM[22m [31m[1m[vite][22m[39m [31mws proxy socket error:[39m
+[0] Error: read ECONNRESET
+[0]     at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+[1] {"level":30,"time":1791476644548,"pid":30020,"hostname":"KRYPTON","reqId":"req-2k","req":{"method":"GET","url":"/","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":57745},"msg":"incoming request"}
+[1] {"level":30,"time":1791476644549,"pid":30020,"hostname":"KRYPTON","reqId":"req-2k","res":{"statusCode":200},"responseTime":1.1935000009834766,"msg":"request completed"}
+[1] {"level":30,"time":1791476646238,"pid":30020,"hostname":"KRYPTON","reqId":"req-2l","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":64290},"msg":"incoming request"}
+[1] {"level":30,"time":1791476646239,"pid":30020,"hostname":"KRYPTON","reqId":"req-2l","res":{"statusCode":201},"responseTime":0.857999999076128,"msg":"request completed"}
+[1] {"level":30,"time":1791476646258,"pid":30020,"hostname":"KRYPTON","reqId":"req-2m","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":64292},"msg":"incoming request"}
+[1] {"level":30,"time":1791476646265,"pid":30020,"hostname":"KRYPTON","reqId":"req-2m","res":{"statusCode":200},"responseTime":6.385499998927116,"msg":"request completed"}
+[1] {"level":30,"time":1791476646286,"pid":30020,"hostname":"KRYPTON","reqId":"req-2n","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":61454},"msg":"incoming request"}
+[1] {"level":30,"time":1791476646840,"pid":30020,"hostname":"KRYPTON","reqId":"req-2o","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":57732},"msg":"incoming request"}
+[0] [2m9:55:01 PM[22m [31m[1m[vite][22m[39m [31mws proxy socket error:[39m
+[0] Error: write ECONNABORTED
+[0]     at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+[0]     at writeGeneric (node:internal/stream_base_commons:150:3)
+[0]     at Socket._writeGeneric (node:net:966:11)
+[0]     at Socket._write (node:net:978:8)
+[0]     at writeOrBuffer (node:internal/streams/writable:570:12)
+[0]     at _write (node:internal/streams/writable:499:10)
+[0]     at Writable.write (node:internal/streams/writable:508:10)
+[0]     at Socket.ondata (node:internal/streams/readable:1008:24)
+[0]     at Socket.emit (node:events:508:28)
+[0]     at addChunk (node:internal/streams/readable:559:12)
+[0]     at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+[0]     at Readable.push (node:internal/streams/readable:390:5)
+[0]     at TCP.onStreamRead (node:internal/stream_base_commons:189:23)
+[1] {"level":30,"time":1791476728221,"pid":30020,"hostname":"KRYPTON","reqId":"req-2p","req":{"method":"GET","url":"/","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":54615},"msg":"incoming request"}
+[1] {"level":30,"time":1791476728223,"pid":30020,"hostname":"KRYPTON","reqId":"req-2p","res":{"statusCode":200},"responseTime":1.3673000000417233,"msg":"request completed"}
+[1] {"level":30,"time":1791476729868,"pid":30020,"hostname":"KRYPTON","reqId":"req-2q","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":57905},"msg":"incoming request"}
+[1] {"level":30,"time":1791476729873,"pid":30020,"hostname":"KRYPTON","reqId":"req-2q","res":{"statusCode":201},"responseTime":4.7550999987870455,"msg":"request completed"}
+[1] {"level":30,"time":1791476729906,"pid":30020,"hostname":"KRYPTON","reqId":"req-2r","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":57907},"msg":"incoming request"}
+[1] {"level":30,"time":1791476729916,"pid":30020,"hostname":"KRYPTON","reqId":"req-2r","res":{"statusCode":200},"responseTime":9.47829999960959,"msg":"request completed"}
+[1] {"level":30,"time":1791476729937,"pid":30020,"hostname":"KRYPTON","reqId":"req-2s","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":62976},"msg":"incoming request"}
+[1] {"level":30,"time":1791476730488,"pid":30020,"hostname":"KRYPTON","reqId":"req-2t","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":57773},"msg":"incoming request"}
+[1] {"level":30,"time":1791476820793,"pid":30020,"hostname":"KRYPTON","reqId":"req-2u","req":{"method":"GET","url":"/","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":60211},"msg":"incoming request"}
+[1] {"level":30,"time":1791476820795,"pid":30020,"hostname":"KRYPTON","reqId":"req-2u","res":{"statusCode":200},"responseTime":1.7803000006824732,"msg":"request completed"}
+[1] {"level":30,"time":1791476822846,"pid":30020,"hostname":"KRYPTON","reqId":"req-2v","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":63605},"msg":"incoming request"}
+[1] {"level":30,"time":1791476822848,"pid":30020,"hostname":"KRYPTON","reqId":"req-2v","res":{"statusCode":201},"responseTime":1.1167999990284443,"msg":"request completed"}
+[1] {"level":30,"time":1791476822868,"pid":30020,"hostname":"KRYPTON","reqId":"req-2w","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":63607},"msg":"incoming request"}
+[1] {"level":30,"time":1791476822874,"pid":30020,"hostname":"KRYPTON","reqId":"req-2w","res":{"statusCode":200},"responseTime":5.361800000071526,"msg":"request completed"}
+[1] {"level":30,"time":1791476822891,"pid":30020,"hostname":"KRYPTON","reqId":"req-2x","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":57524},"msg":"incoming request"}
+[1] {"level":30,"time":1791476823526,"pid":30020,"hostname":"KRYPTON","reqId":"req-2y","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":59002},"msg":"incoming request"}
+[1] {"level":30,"time":1791476862213,"pid":30020,"hostname":"KRYPTON","reqId":"req-2z","req":{"method":"GET","url":"/","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":57609},"msg":"incoming request"}
+[1] {"level":30,"time":1791476862216,"pid":30020,"hostname":"KRYPTON","reqId":"req-2z","res":{"statusCode":200},"responseTime":2.565300000831485,"msg":"request completed"}
+[1] {"level":30,"time":1791476863986,"pid":30020,"hostname":"KRYPTON","reqId":"req-30","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":57431},"msg":"incoming request"}
+[1] {"level":30,"time":1791476863987,"pid":30020,"hostname":"KRYPTON","reqId":"req-30","res":{"statusCode":201},"responseTime":0.5264999996870756,"msg":"request completed"}
+[1] {"level":30,"time":1791476864008,"pid":30020,"hostname":"KRYPTON","reqId":"req-31","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":57433},"msg":"incoming request"}
+[1] {"level":30,"time":1791476864016,"pid":30020,"hostname":"KRYPTON","reqId":"req-31","res":{"statusCode":200},"responseTime":8.547199999913573,"msg":"request completed"}
+[1] {"level":30,"time":1791476864039,"pid":30020,"hostname":"KRYPTON","reqId":"req-32","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":65479},"msg":"incoming request"}
+[1] {"level":30,"time":1791476864538,"pid":30020,"hostname":"KRYPTON","reqId":"req-33","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":51785},"msg":"incoming request"}
+[2] 
+[2] 10:00:17 PM - File change detected. Starting incremental compilation...
+[2] 
+[2] 
+[2] 10:00:18 PM - Found 0 errors. Watching for file changes.
+[0] [2m10:03:38 PM[22m [31m[1m[vite][22m[39m [31mws proxy socket error:[39m
+[0] Error: write ECONNABORTED
+[0]     at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+[0]     at writeGeneric (node:internal/stream_base_commons:150:3)
+[0]     at Socket._writeGeneric (node:net:966:11)
+[0]     at Socket._write (node:net:978:8)
+[0]     at writeOrBuffer (node:internal/streams/writable:570:12)
+[0]     at _write (node:internal/streams/writable:499:10)
+[0]     at Writable.write (node:internal/streams/writable:508:10)
+[0]     at Socket.ondata (node:internal/streams/readable:1008:24)
+[0]     at Socket.emit (node:events:508:28)
+[0]     at addChunk (node:internal/streams/readable:559:12)
+[0]     at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+[0]     at Readable.push (node:internal/streams/readable:390:5)
+[0]     at TCP.onStreamRead (node:internal/stream_base_commons:189:23)
+[2] 
+[2] 10:08:59 PM - File change detected. Starting incremental compilation...
+[2] 
+[2] 
+[2] 10:09:02 PM - Found 0 errors. Watching for file changes.
+[0] [2m10:16:26 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/constants.js[22m
+[0] [2m10:16:26 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/schemas.js[22m
+[0] [2m10:16:26 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/types.js[22m
+[0] [2m10:16:26 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/index.js[22m
+[1] 10:16:26 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Restarting...
+[1] {"level":30,"time":1791477994870,"pid":32900,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] 
+[1] 🚀 BeamDrop is ready!
+[1] 
+[1]   Local:   http://localhost:3001
+[1]   Network: http://10.244.144.109:3001
+[1]   Interface: Ethernet 2
+[1] 
+[1] 
+[1] {"level":30,"time":1791477994889,"pid":32900,"hostname":"KRYPTON","msg":"Server listening at http://127.0.0.1:3001"}
+[1] {"level":30,"time":1791477994889,"pid":32900,"hostname":"KRYPTON","msg":"Server listening at http://10.244.144.109:3001"}
+[1] {"level":30,"time":1791477994890,"pid":32900,"hostname":"KRYPTON","msg":"BeamDrop server running on 0.0.0.0:3001"}
+[0] [2m10:17:17 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/constants.js[22m
+[0] [2m10:17:17 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/schemas.js[22m
+[0] [2m10:17:17 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/types.js[22m
+[0] [2m10:17:17 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/index.js[22m
+[1] 10:17:18 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Restarting...
+[1] {"level":30,"time":1791478038683,"pid":26040,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] 
+[1] 🚀 BeamDrop is ready!
+[1] 
+[1]   Local:   http://localhost:3001
+[1]   Network: http://10.244.144.109:3001
+[1]   Interface: Ethernet 2
+[1] 
+[1] 
+[1] {"level":30,"time":1791478038697,"pid":26040,"hostname":"KRYPTON","msg":"Server listening at http://127.0.0.1:3001"}
+[1] {"level":30,"time":1791478038697,"pid":26040,"hostname":"KRYPTON","msg":"Server listening at http://10.244.144.109:3001"}
+[1] {"level":30,"time":1791478038698,"pid":26040,"hostname":"KRYPTON","msg":"BeamDrop server running on 0.0.0.0:3001"}
+[1] {"level":30,"time":1791478054892,"pid":26040,"hostname":"KRYPTON","reqId":"req-1","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":65452},"msg":"incoming request"}
+[1] {"level":30,"time":1791478054908,"pid":26040,"hostname":"KRYPTON","reqId":"req-1","res":{"statusCode":201},"responseTime":14.965100000001257,"msg":"request completed"}
+[1] {"level":30,"time":1791478054937,"pid":26040,"hostname":"KRYPTON","reqId":"req-2","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":65454},"msg":"incoming request"}
+[1] {"level":30,"time":1791478054944,"pid":26040,"hostname":"KRYPTON","reqId":"req-2","res":{"statusCode":200},"responseTime":6.929199999998673,"msg":"request completed"}
+[1] {"level":30,"time":1791478054963,"pid":26040,"hostname":"KRYPTON","reqId":"req-3","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":59701},"msg":"incoming request"}
+[1] {"level":30,"time":1791478061010,"pid":26040,"hostname":"KRYPTON","reqId":"req-4","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":65224},"msg":"incoming request"}
+[1] {"level":30,"time":1791478973871,"pid":26040,"hostname":"KRYPTON","reqId":"req-5","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":57966},"msg":"incoming request"}
+[1] {"level":30,"time":1791478973875,"pid":26040,"hostname":"KRYPTON","reqId":"req-5","res":{"statusCode":201},"responseTime":3.4777999999932945,"msg":"request completed"}
+[1] {"level":30,"time":1791478973896,"pid":26040,"hostname":"KRYPTON","reqId":"req-6","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":57968},"msg":"incoming request"}
+[1] {"level":30,"time":1791478973901,"pid":26040,"hostname":"KRYPTON","reqId":"req-6","res":{"statusCode":200},"responseTime":4.343699999968521,"msg":"request completed"}
+[1] {"level":30,"time":1791478973940,"pid":26040,"hostname":"KRYPTON","reqId":"req-7","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":57970},"msg":"incoming request"}
+[1] {"level":30,"time":1791478981204,"pid":26040,"hostname":"KRYPTON","reqId":"req-8","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":60260},"msg":"incoming request"}
+[1] {"level":30,"time":1791478981207,"pid":26040,"hostname":"KRYPTON","reqId":"req-8","res":{"statusCode":201},"responseTime":1.6809000000357628,"msg":"request completed"}
+[1] {"level":30,"time":1791478981242,"pid":26040,"hostname":"KRYPTON","reqId":"req-9","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":60262},"msg":"incoming request"}
+[1] {"level":30,"time":1791478981251,"pid":26040,"hostname":"KRYPTON","reqId":"req-9","res":{"statusCode":200},"responseTime":8.502100000041537,"msg":"request completed"}
+[1] {"level":30,"time":1791478981265,"pid":26040,"hostname":"KRYPTON","reqId":"req-a","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":61829},"msg":"incoming request"}
+[1] {"level":30,"time":1791478985725,"pid":26040,"hostname":"KRYPTON","reqId":"req-b","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":61831},"msg":"incoming request"}
+[1] {"level":30,"time":1791479118532,"pid":26040,"hostname":"KRYPTON","reqId":"req-c","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":56037},"msg":"incoming request"}
+[1] {"level":30,"time":1791479118535,"pid":26040,"hostname":"KRYPTON","reqId":"req-c","res":{"statusCode":201},"responseTime":3.086600000038743,"msg":"request completed"}
+[1] {"level":30,"time":1791479118559,"pid":26040,"hostname":"KRYPTON","reqId":"req-d","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":56039},"msg":"incoming request"}
+[1] {"level":30,"time":1791479118571,"pid":26040,"hostname":"KRYPTON","reqId":"req-d","res":{"statusCode":200},"responseTime":11.723100000061095,"msg":"request completed"}
+[1] {"level":30,"time":1791479118585,"pid":26040,"hostname":"KRYPTON","reqId":"req-e","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":54136},"msg":"incoming request"}
+[1] {"level":30,"time":1791479530257,"pid":26040,"hostname":"KRYPTON","reqId":"req-f","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":60304},"msg":"incoming request"}
+[1] {"level":30,"time":1791479530266,"pid":26040,"hostname":"KRYPTON","reqId":"req-f","res":{"statusCode":201},"responseTime":6.565799999982119,"msg":"request completed"}
+[1] {"level":30,"time":1791479530274,"pid":26040,"hostname":"KRYPTON","reqId":"req-g","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":60306},"msg":"incoming request"}
+[1] {"level":30,"time":1791479530288,"pid":26040,"hostname":"KRYPTON","reqId":"req-g","res":{"statusCode":200},"responseTime":13.308699999935925,"msg":"request completed"}
+[1] {"level":30,"time":1791479600796,"pid":26040,"hostname":"KRYPTON","reqId":"req-h","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":64262},"msg":"incoming request"}
+[1] {"level":30,"time":1791479600806,"pid":26040,"hostname":"KRYPTON","reqId":"req-h","res":{"statusCode":201},"responseTime":7.190500000026077,"msg":"request completed"}
+[1] {"level":30,"time":1791479600821,"pid":26040,"hostname":"KRYPTON","reqId":"req-i","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":64264},"msg":"incoming request"}
+[1] {"level":30,"time":1791479600831,"pid":26040,"hostname":"KRYPTON","reqId":"req-i","res":{"statusCode":200},"responseTime":9.512099999934435,"msg":"request completed"}
+[1] {"level":30,"time":1791479600842,"pid":26040,"hostname":"KRYPTON","reqId":"req-j","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":58137},"msg":"incoming request"}
+[1] {"level":30,"time":1791479602353,"pid":26040,"hostname":"KRYPTON","reqId":"req-k","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5173","remoteAddress":"127.0.0.1","remotePort":51713},"msg":"incoming request"}
+[1] {"level":30,"time":1791479637880,"pid":26040,"hostname":"KRYPTON","reqId":"req-l","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":61637},"msg":"incoming request"}
+[1] {"level":30,"time":1791479637884,"pid":26040,"hostname":"KRYPTON","reqId":"req-l","res":{"statusCode":201},"responseTime":3.8144000000320375,"msg":"request completed"}
+[1] {"level":30,"time":1791479637912,"pid":26040,"hostname":"KRYPTON","reqId":"req-m","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":61639},"msg":"incoming request"}
+[1] {"level":30,"time":1791479637922,"pid":26040,"hostname":"KRYPTON","reqId":"req-m","res":{"statusCode":200},"responseTime":8.808399999979883,"msg":"request completed"}
+[1] {"level":30,"time":1791479637940,"pid":26040,"hostname":"KRYPTON","reqId":"req-n","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":52669},"msg":"incoming request"}
+[1] {"level":30,"time":1791479639392,"pid":26040,"hostname":"KRYPTON","reqId":"req-o","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":52138},"msg":"incoming request"}
+[0] [2m10:46:38 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/main.tsx, /src/index.css, /src/pages/JoinPage.tsx, /src/components/layout/AppShell.tsx, /src/components/layout/AppHeader.tsx, /@fs/E:\Projects\beamdrop\apps\web\src\components\layout\DesktopSidebar.tsx, /src/components/composer/ComposerDock.tsx, /src/components/screens/StartPairScreen.tsx, /@fs/E:\Projects\beamdrop\apps\web\src\components\layout\ConnectionPill.tsx, /src/components/settings/SettingsSheet.tsx, /@fs/E:\Projects\beamdrop\apps\web\src\components\transfer\FileCard.tsx, /src/components/timeline/TimelineView.tsx[22m
+[0] [2m10:47:38 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/main.tsx, /src/index.css, /src/pages/JoinPage.tsx, /src/components/layout/AppShell.tsx, /src/components/layout/AppHeader.tsx, /@fs/E:\Projects\beamdrop\apps\web\src\components\layout\DesktopSidebar.tsx, /src/components/composer/ComposerDock.tsx, /src/components/screens/StartPairScreen.tsx, /@fs/E:\Projects\beamdrop\apps\web\src\components\layout\ConnectionPill.tsx[22m
+[0] [2m10:48:13 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/core/workers/receiver.worker.ts[22m
+[1] {"level":30,"time":1791479894956,"pid":26040,"hostname":"KRYPTON","reqId":"req-p","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":59645},"msg":"incoming request"}
+[1] {"level":30,"time":1791479894959,"pid":26040,"hostname":"KRYPTON","reqId":"req-p","res":{"statusCode":201},"responseTime":2.4291999998968095,"msg":"request completed"}
+[1] {"level":30,"time":1791479894976,"pid":26040,"hostname":"KRYPTON","reqId":"req-q","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":59647},"msg":"incoming request"}
+[1] {"level":30,"time":1791479894994,"pid":26040,"hostname":"KRYPTON","reqId":"req-q","res":{"statusCode":200},"responseTime":17.755300000077114,"msg":"request completed"}
+[1] {"level":30,"time":1791479895016,"pid":26040,"hostname":"KRYPTON","reqId":"req-r","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":52571},"msg":"incoming request"}
+[0] [2m10:50:43 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/main.tsx, /src/index.css, /src/pages/JoinPage.tsx, /src/components/layout/AppShell.tsx, /src/components/layout/AppHeader.tsx, /@fs/E:\Projects\beamdrop\apps\web\src\components\layout\DesktopSidebar.tsx, /src/components/composer/ComposerDock.tsx, /src/components/screens/StartPairScreen.tsx, /@fs/E:\Projects\beamdrop\apps\web\src\components\layout\ConnectionPill.tsx, /src/components/settings/SettingsSheet.tsx, /@fs/E:\Projects\beamdrop\apps\web\src\components\transfer\FileCard.tsx[22m
+[0] [2m10:51:19 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/@fs/E:\Projects\beamdrop\apps\web\src\components\transfer\FileCard.tsx, /src/index.css[22m
+[1] {"level":30,"time":1791480117329,"pid":26040,"hostname":"KRYPTON","reqId":"req-s","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":54273},"msg":"incoming request"}
+[1] {"level":30,"time":1791480117331,"pid":26040,"hostname":"KRYPTON","reqId":"req-s","res":{"statusCode":201},"responseTime":1.8937000001315027,"msg":"request completed"}
+[1] {"level":30,"time":1791480117350,"pid":26040,"hostname":"KRYPTON","reqId":"req-t","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":54275},"msg":"incoming request"}
+[1] {"level":30,"time":1791480117356,"pid":26040,"hostname":"KRYPTON","reqId":"req-t","res":{"statusCode":200},"responseTime":5.806500000180677,"msg":"request completed"}
+[1] {"level":30,"time":1791480117367,"pid":26040,"hostname":"KRYPTON","reqId":"req-u","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":58718},"msg":"incoming request"}
+[1] {"level":30,"time":1791480118825,"pid":26040,"hostname":"KRYPTON","reqId":"req-v","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5173","remoteAddress":"127.0.0.1","remotePort":51912},"msg":"incoming request"}
+[1] {"level":30,"time":1791480143003,"pid":26040,"hostname":"KRYPTON","reqId":"req-w","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":50130},"msg":"incoming request"}
+[1] {"level":30,"time":1791480143006,"pid":26040,"hostname":"KRYPTON","reqId":"req-w","res":{"statusCode":201},"responseTime":3.6239000000059605,"msg":"request completed"}
+[1] {"level":30,"time":1791480143019,"pid":26040,"hostname":"KRYPTON","reqId":"req-x","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":50132},"msg":"incoming request"}
+[1] {"level":30,"time":1791480143024,"pid":26040,"hostname":"KRYPTON","reqId":"req-x","res":{"statusCode":200},"responseTime":5.442000000271946,"msg":"request completed"}
+[1] {"level":30,"time":1791480143036,"pid":26040,"hostname":"KRYPTON","reqId":"req-y","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":65352},"msg":"incoming request"}
+[1] {"level":30,"time":1791480144503,"pid":26040,"hostname":"KRYPTON","reqId":"req-z","req":{"method":"GET","url":"/ws","host":"localhost:5173","remoteAddress":"127.0.0.1","remotePort":53404},"msg":"incoming request"}
+[0] [2m10:52:55 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/constants.js[22m
+[0] [2m10:52:55 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/schemas.js[22m
+[0] [2m10:52:55 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/types.js[22m
+[0] [2m10:52:55 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mE:/Projects/beamdrop/packages/protocol/dist/index.js[22m
+[1] 10:52:55 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Restarting...
+[1] {"level":30,"time":1791480176502,"pid":37400,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] 
+[1] 🚀 BeamDrop is ready!
+[1] 
+[1]   Local:   http://localhost:3001
+[1]   Network: http://10.244.144.109:3001
+[1]   Interface: Ethernet 2
+[1] 
+[1] 
+[1] {"level":30,"time":1791480176516,"pid":37400,"hostname":"KRYPTON","msg":"Server listening at http://127.0.0.1:3001"}
+[1] {"level":30,"time":1791480176516,"pid":37400,"hostname":"KRYPTON","msg":"Server listening at http://10.244.144.109:3001"}
+[1] {"level":30,"time":1791480176517,"pid":37400,"hostname":"KRYPTON","msg":"BeamDrop server running on 0.0.0.0:3001"}
+[1] {"level":30,"time":1791480525202,"pid":37400,"hostname":"KRYPTON","reqId":"req-1","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":51379},"msg":"incoming request"}
+[1] {"level":30,"time":1791480525223,"pid":37400,"hostname":"KRYPTON","reqId":"req-1","res":{"statusCode":201},"responseTime":19.196399999957066,"msg":"request completed"}
+[1] {"level":30,"time":1791480525237,"pid":37400,"hostname":"KRYPTON","reqId":"req-2","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":51381},"msg":"incoming request"}
+[1] {"level":30,"time":1791480525243,"pid":37400,"hostname":"KRYPTON","reqId":"req-2","res":{"statusCode":200},"responseTime":6.34240000002319,"msg":"request completed"}
+[1] {"level":30,"time":1791480525256,"pid":37400,"hostname":"KRYPTON","reqId":"req-3","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":49694},"msg":"incoming request"}
+[1] {"level":30,"time":1791480527555,"pid":37400,"hostname":"KRYPTON","reqId":"req-4","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":58977},"msg":"incoming request"}
+[1] {"level":30,"time":1791480527556,"pid":37400,"hostname":"KRYPTON","reqId":"req-4","res":{"statusCode":201},"responseTime":1.5201999999699183,"msg":"request completed"}
+[1] {"level":30,"time":1791480527597,"pid":37400,"hostname":"KRYPTON","reqId":"req-5","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":58979},"msg":"incoming request"}
+[1] {"level":30,"time":1791480527610,"pid":37400,"hostname":"KRYPTON","reqId":"req-5","res":{"statusCode":200},"responseTime":11.947099999990314,"msg":"request completed"}
+[1] {"level":30,"time":1791480527624,"pid":37400,"hostname":"KRYPTON","reqId":"req-6","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":60998},"msg":"incoming request"}
+[1] {"level":30,"time":1791480533995,"pid":37400,"hostname":"KRYPTON","reqId":"req-7","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":61001},"msg":"incoming request"}
+[1] {"level":30,"time":1791480568990,"pid":37400,"hostname":"KRYPTON","reqId":"req-8","req":{"method":"POST","url":"/api/v1/sessions","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":49482},"msg":"incoming request"}
+[1] {"level":30,"time":1791480568991,"pid":37400,"hostname":"KRYPTON","reqId":"req-8","res":{"statusCode":201},"responseTime":0.6294000000343658,"msg":"request completed"}
+[1] {"level":30,"time":1791480569009,"pid":37400,"hostname":"KRYPTON","reqId":"req-9","req":{"method":"GET","url":"/api/v1/network-info","host":"localhost:3001","remoteAddress":"127.0.0.1","remotePort":49484},"msg":"incoming request"}
+[1] {"level":30,"time":1791480569013,"pid":37400,"hostname":"KRYPTON","reqId":"req-9","res":{"statusCode":200},"responseTime":3.569900000002235,"msg":"request completed"}
+[1] {"level":30,"time":1791480569558,"pid":37400,"hostname":"KRYPTON","reqId":"req-a","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":49486},"msg":"incoming request"}
+[1] {"level":30,"time":1791480573499,"pid":37400,"hostname":"KRYPTON","reqId":"req-b","req":{"method":"GET","url":"/ws","host":"10.244.144.109:5174","remoteAddress":"127.0.0.1","remotePort":57816},"msg":"incoming request"}
+[2] 
+[2] 11:03:47 PM - File change detected. Starting incremental compilation...
+[2] 
+[2] 
+[2] 11:03:48 PM - Found 0 errors. Watching for file changes.
+[1] 11:06:38 PM [tsx] change in ./src\index.ts Restarting...
+[1] {"level":30,"time":1791481000162,"pid":29648,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] 
+[1] 🚀 BeamDrop is ready!
+[1] 
+[1]   Local:   http://localhost:3001
+[1]   Network: http://10.244.144.109:3001
+[1]   Interface: Ethernet 2
+[1] 
+[1] 
+[1] {"level":30,"time":1791481000190,"pid":29648,"hostname":"KRYPTON","msg":"Server listening at http://127.0.0.1:3001"}
+[1] {"level":30,"time":1791481000190,"pid":29648,"hostname":"KRYPTON","msg":"Server listening at http://10.244.144.109:3001"}
+[1] {"level":30,"time":1791481000190,"pid":29648,"hostname":"KRYPTON","msg":"BeamDrop server running on 0.0.0.0:3001"}
+[0] [2m11:06:54 PM[22m [36m[1m[vite][22m[39m [32mvite.config.ts changed, restarting server...[39m
+[0] [2m11:06:54 PM[22m [36m[1m[vite][22m[39m server restarted.
+[0] 
+[0]   [32m➜[39m  [1mLocal[22m:   [36mhttps://localhost:[1m5173[22m/[39m
+[0]   [32m➜[39m  [1mLocal[22m:   [36mhttps://vite.localhost:[1m5173[22m/[39m
+[0]   [32m➜[39m  [1mLocal[22m:   [36mhttps://beamdrop.local:[1m5173[22m/[39m
+[0]   [32m➜[39m  [1mNetwork[22m: [36mhttps://10.244.144.109:[1m5173[22m/[39m
+[2] 
+[2] 11:11:19 PM - File change detected. Starting incremental compilation...
+[2] 
+[2] 
+[2] 11:11:21 PM - Found 0 errors. Watching for file changes.
+[1] 11:12:02 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Restarting...
+[1] {"level":30,"time":1791481323396,"pid":36168,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] 
+[1] 🚀 BeamDrop is ready!
+[1] 
+[1]   Local:   http://localhost:3001
+[1]   Network: http://10.244.144.109:3001
+[1]   Interface: Ethernet 2
+[1] 
+[1] 
+[1] {"level":30,"time":1791481323415,"pid":36168,"hostname":"KRYPTON","msg":"Server listening at http://127.0.0.1:3001"}
+[1] {"level":30,"time":1791481323415,"pid":36168,"hostname":"KRYPTON","msg":"Server listening at http://10.244.144.109:3001"}
+[1] {"level":30,"time":1791481323415,"pid":36168,"hostname":"KRYPTON","msg":"BeamDrop server running on 0.0.0.0:3001"}
+[1] 11:12:32 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Restarting...
+[1] {"level":30,"time":1791481353184,"pid":22124,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] 
+[1] 🚀 BeamDrop is ready!
+[1] 
+[1]   Local:   http://localhost:3001
+[1]   Network: http://10.244.144.109:3001
+[1]   Interface: Ethernet 2
+[1] 
+[1] 
+[1] {"level":30,"time":1791481353198,"pid":22124,"hostname":"KRYPTON","msg":"Server listening at http://127.0.0.1:3001"}
+[1] {"level":30,"time":1791481353198,"pid":22124,"hostname":"KRYPTON","msg":"Server listening at http://10.244.144.109:3001"}
+[1] {"level":30,"time":1791481353199,"pid":22124,"hostname":"KRYPTON","msg":"BeamDrop server running on 0.0.0.0:3001"}
+[0] npm error Lifecycle script `dev` failed with error:
+[0] npm error code 4294967295
+[0] npm error path E:\Projects\beamdrop\apps\web
+[0] npm error workspace @beamdrop/web@1.0.0
+[0] npm error location E:\Projects\beamdrop\apps\web
+[0] npm error command failed
+[0] npm error command C:\Windows\system32\cmd.exe /d /s /c vite
+[0] npm run dev:web exited with code 4294967295
+[1] 11:12:59 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Rerunning...
+[1] {"level":30,"time":1791481380784,"pid":38560,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] 
+[1] 🚀 BeamDrop is ready!
+[1] 
+[1]   Local:   http://localhost:3001
+[1]   Network: http://10.244.144.109:3001
+[1]   Interface: Ethernet 2
+[1] 
+[1] 
+[1] {"level":30,"time":1791481380803,"pid":38560,"hostname":"KRYPTON","msg":"Server listening at http://127.0.0.1:3001"}
+[1] {"level":30,"time":1791481380803,"pid":38560,"hostname":"KRYPTON","msg":"Server listening at http://10.244.144.109:3001"}
+[1] {"level":30,"time":1791481380804,"pid":38560,"hostname":"KRYPTON","msg":"BeamDrop server running on 0.0.0.0:3001"}
+[1] 11:13:53 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Rerunning...
+[1] {"level":30,"time":1791481434086,"pid":13124,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] 
+[1] 🚀 BeamDrop is ready!
+[1] 
+[1]   Local:   http://localhost:3001
+[1]   Network: http://10.244.144.109:3001
+[1]   Interface: Ethernet 2
+[1] 
+[1] 
+[1] {"level":30,"time":1791481434105,"pid":13124,"hostname":"KRYPTON","msg":"Server listening at http://127.0.0.1:3001"}
+[1] {"level":30,"time":1791481434105,"pid":13124,"hostname":"KRYPTON","msg":"Server listening at http://10.244.144.109:3001"}
+[1] {"level":30,"time":1791481434105,"pid":13124,"hostname":"KRYPTON","msg":"BeamDrop server running on 0.0.0.0:3001"}
+[1] 11:14:55 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Rerunning...
+[1] {"level":30,"time":1791481496539,"pid":35372,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] {"level":50,"time":1791481496553,"pid":35372,"hostname":"KRYPTON","err":{"type":"Error","message":"listen EADDRINUSE: address already in use 0.0.0.0:3001","stack":"Error: listen EADDRINUSE: address already in use 0.0.0.0:3001\n    at Server.setupListenHandle [as _listen2] (node:net:1940:16)\n    at listenInCluster (node:net:1997:12)\n    at node:net:2206:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)","code":"EADDRINUSE","errno":-4091,"syscall":"listen","address":"0.0.0.0","port":3001},"msg":"listen EADDRINUSE: address already in use 0.0.0.0:3001"}
+[1] 11:21:18 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Rerunning...
+[1] {"level":30,"time":1791481879239,"pid":34744,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] {"level":50,"time":1791481879257,"pid":34744,"hostname":"KRYPTON","err":{"type":"Error","message":"listen EADDRINUSE: address already in use 0.0.0.0:3001","stack":"Error: listen EADDRINUSE: address already in use 0.0.0.0:3001\n    at Server.setupListenHandle [as _listen2] (node:net:1940:16)\n    at listenInCluster (node:net:1997:12)\n    at node:net:2206:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)","code":"EADDRINUSE","errno":-4091,"syscall":"listen","address":"0.0.0.0","port":3001},"msg":"listen EADDRINUSE: address already in use 0.0.0.0:3001"}
+[1] 11:21:48 PM [tsx] change in ./..\..\packages\protocol\dist\schemas.js Rerunning...
+[1] 11:21:48 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Restarting...
+[1] {"level":30,"time":1791481909313,"pid":17532,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] {"level":50,"time":1791481909323,"pid":17532,"hostname":"KRYPTON","err":{"type":"Error","message":"listen EADDRINUSE: address already in use 0.0.0.0:3001","stack":"Error: listen EADDRINUSE: address already in use 0.0.0.0:3001\n    at Server.setupListenHandle [as _listen2] (node:net:1940:16)\n    at listenInCluster (node:net:1997:12)\n    at node:net:2206:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)","code":"EADDRINUSE","errno":-4091,"syscall":"listen","address":"0.0.0.0","port":3001},"msg":"listen EADDRINUSE: address already in use 0.0.0.0:3001"}
+[1] 11:28:51 PM [tsx] change in ./..\..\packages\protocol\dist\index.js Rerunning...
+[1] {"level":30,"time":1791482332574,"pid":28844,"hostname":"KRYPTON","msg":"Serving web client static assets from: E:\\Projects\\beamdrop\\apps\\web\\dist"}
+[1] {"level":50,"time":1791482332584,"pid":28844,"hostname":"KRYPTON","err":{"type":"Error","message":"listen EADDRINUSE: address already in use 0.0.0.0:3001","stack":"Error: listen EADDRINUSE: address already in use 0.0.0.0:3001\n    at Server.setupListenHandle [as _listen2] (node:net:1940:16)\n    at listenInCluster (node:net:1997:12)\n    at node:net:2206:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)","code":"EADDRINUSE","errno":-4091,"syscall":"listen","address":"0.0.0.0","port":3001},"msg":"listen EADDRINUSE: address already in use 0.0.0.0:3001"}
+[1] ^C^CTerminate batch job (Y/N)? 
+[2] ^C^CTerminate batch job (Y/N)? 
+[1] ^CTerminate batch job (Y/N)? 
+[2] npm run dev --workspace=@beamdrop/protocol exited with code 3221225786
+[1] npm run dev:signaling exited with code 3221225786
+^C

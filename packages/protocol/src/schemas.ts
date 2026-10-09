@@ -8,6 +8,7 @@ import { z } from 'zod';
 export const CreateSessionRequestSchema = z.object({
   joinTokenHash: z.string().min(1).describe('SHA-256 hash of the join token, hex-encoded'),
   deviceName: z.string().max(64).optional().default('Unknown Device'),
+  hostLanIp: z.string().optional().describe('Local LAN IP of the host device'),
 });
 export type CreateSessionRequest = z.infer<typeof CreateSessionRequestSchema>;
 
@@ -82,6 +83,7 @@ export const JoinResultSchema = z.object({
   approved: z.boolean(),
   reason: z.string().optional(),
   clientIp: z.string().optional(),
+  hostLanIp: z.string().optional(),
   iceServers: z.array(z.object({
     urls: z.union([z.string(), z.array(z.string())]),
     username: z.string().optional(),
@@ -277,6 +279,20 @@ export const PresenceSchema = z.object({
 });
 export type Presence = z.infer<typeof PresenceSchema>;
 
+// ─── Health / Keepalive ───────────────────────────────────────────────────
+
+export const PingSchema = z.object({
+  type: z.literal('ping'),
+  ts: z.number(),
+});
+export type Ping = z.infer<typeof PingSchema>;
+
+export const PongSchema = z.object({
+  type: z.literal('pong'),
+  ts: z.number(),
+});
+export type Pong = z.infer<typeof PongSchema>;
+
 // ─── Connection close ───────────────────────────────────────────────────────
 
 export const GoodbyeSchema = z.object({
@@ -304,6 +320,8 @@ export const PeerMessageSchema = z.discriminatedUnion('type', [
   TextMessageSchema,
   StickerMessageSchema,
   PresenceSchema,
+  PingSchema,
+  PongSchema,
   GoodbyeSchema,
 ]);
 export type PeerMessage = z.infer<typeof PeerMessageSchema>;

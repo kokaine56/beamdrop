@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { clsx } from 'clsx';
 import { Folder, ChevronDown, ChevronUp, Check } from 'lucide-react';
-import { IconButton, Progress } from '../../ui';
 import { formatBytes } from '../../core/format';
 import { middleEllipsis } from '../../ui/file-utils';
 import type { FileTransferEntry } from '../../stores/timeline-store';
@@ -29,74 +28,84 @@ export const FolderCard: React.FC<FolderCardProps> = ({
       : 0;
 
   return (
-    <div className="w-full max-w-[560px] bg-[var(--surface)] border border-[var(--border)] rounded-[var(--r-md)] p-3.5 space-y-2.5 shadow-xs select-none">
+    <div className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-[var(--r-md)] p-3 space-y-2 select-none box-border transition-colors hover:border-[var(--border-hover)]">
       {/* Top Row: Folder Icon + Summary + Chevron */}
-      <div className="flex items-start gap-3 min-w-0">
-        <div className="w-12 h-12 rounded-[10px] bg-[var(--accent)]/10 border border-[var(--accent)]/20 text-[var(--accent)] flex items-center justify-center shrink-0">
-          <Folder size={24} />
-        </div>
+      <div className="flex items-center justify-between gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="w-8 h-8 rounded-[var(--r-sm)] bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center shrink-0">
+            <Folder size={16} />
+          </div>
 
-        <div className="flex-1 min-w-0 pr-1">
-          <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
             <h4
               title={folderName}
-              className="text-[14px] sm:text-[15px] font-medium text-[var(--text)] truncate leading-tight"
+              className="text-[13px] sm:text-[14px] font-medium text-[var(--text)] truncate leading-tight"
             >
               {middleEllipsis(folderName, 32)}
             </h4>
-            <IconButton
-              variant="ghost"
-              size="sm"
-              aria-label={expanded ? 'Collapse folder files' : 'Expand folder files'}
-              onClick={() => setExpanded((prev) => !prev)}
-            >
-              {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </IconButton>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 mt-1">
-            <div className="text-[12px] sm:text-[13px] text-[var(--text-muted)] flex items-center gap-1.5 truncate">
+            <div className="text-[11px] sm:text-[12px] text-[var(--text-muted)] flex items-center gap-1.5 mt-0.5">
               <span>{files.length} files</span>
               <span>·</span>
               <span>{formatBytes(totalBytes)}</span>
               <span>·</span>
-              <span className={clsx(isAllDone && 'text-[var(--success)] font-medium flex items-center gap-1')}>
+              <span
+                className={clsx(
+                  isAllDone
+                    ? 'text-[var(--success)] font-medium inline-flex items-center gap-1'
+                    : 'text-[var(--text-muted)]'
+                )}
+              >
                 {isAllDone && <Check size={12} strokeWidth={2.5} />}
                 {isAllDone ? (isSender ? 'Sent' : 'Saved') : `${totalCompleted}/${files.length} items`}
               </span>
             </div>
           </div>
         </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {!isAllDone && (
+            <span className="text-[12px] sm:text-[13px] font-semibold text-[var(--text)] font-mono tabular-nums">
+              {Math.round(aggregateProgress * 100)}%
+            </span>
+          )}
+          <button
+            type="button"
+            aria-label={expanded ? 'Collapse folder files' : 'Expand folder files'}
+            onClick={() => setExpanded((prev) => !prev)}
+            className="w-7 h-7 rounded-[var(--r-sm)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+          >
+            {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+        </div>
       </div>
 
-      {/* Aggregate Progress if not done */}
+      {/* Aggregate Progress Bar (3px) if not done */}
       {!isAllDone && (
-        <div className="space-y-1.5 pt-1">
-          <Progress value={aggregateProgress * 100} variant="accent" size="md" />
-          <div className="flex justify-between items-center text-[11px] text-[var(--text-muted)] font-mono tabular-nums">
-            <span>{Math.round(aggregateProgress * 100)}%</span>
-            <span>{files.length - totalCompleted} remaining</span>
-          </div>
+        <div className="w-full h-[3px] bg-[var(--surface-2)] rounded-full overflow-hidden shrink-0">
+          <div
+            className="h-full bg-[var(--accent)] rounded-full transition-all duration-200"
+            style={{ width: `${Math.min(100, Math.max(0, aggregateProgress * 100))}%` }}
+          />
         </div>
       )}
 
       {/* Expanded Child List */}
       {expanded && (
-        <div className="mt-3 pt-3 border-t border-[var(--border)] max-h-56 overflow-y-auto space-y-1.5 pr-1">
+        <div className="mt-2.5 pt-2.5 border-t border-[var(--border)] max-h-56 overflow-y-auto space-y-1.5 pr-1">
           {files.map((file) => (
             <div
               key={file.id}
-              className="flex items-center justify-between text-[12px] py-1 px-2 rounded-[var(--r-sm)] bg-[var(--surface-2)]/60"
+              className="flex items-center justify-between text-[11px] py-1 px-2 rounded-[var(--r-sm)] bg-[var(--surface-2)]/60"
             >
               <span className="truncate max-w-[240px] text-[var(--text)]">
                 {file.relativePath || file.fileName}
               </span>
-              <div className="flex items-center gap-2 shrink-0 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+              <div className="flex items-center gap-2 shrink-0 font-mono text-[10px] text-[var(--text-muted)] tabular-nums">
                 <span>{formatBytes(file.fileSize)}</span>
                 {file.state === 'completed' ? (
-                  <Check size={12} className="text-[var(--success)]" />
+                  <Check size={11} className="text-[var(--success)]" />
                 ) : (
-                  <span>{Math.round(file.progress * 100)}%</span>
+                  <span>{Math.round((file.progress || 0) * 100)}%</span>
                 )}
               </div>
             </div>

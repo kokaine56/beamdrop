@@ -4,9 +4,9 @@
  * Manages the RTCPeerConnection lifecycle:
  * - SDP offer/answer exchange (encrypted via signaling)
  * - ICE candidate gathering and relay
- * - Control data channel (hello/hello_ack)
+ * - Control data channel (hello/hello_ack/ping/pong)
  * - Parallel striped file data channels (multi-channel throughput)
- * - Connection state monitoring
+ * - Connection state monitoring & keepalive
  * - ICE restart
  * - mDNS candidate unmasking for offline/USB tethering LAN
  */
@@ -15,20 +15,28 @@ import {
   CHANNEL_LABELS,
   PROTOCOL_VERSION,
 } from '@beamdrop/protocol';
-import type { IceServerConfig, PeerMessage, Hello, HelloAck } from '@beamdrop/protocol';
+import type { IceServerConfig, PeerMessage, Hello, HelloAck, Ping, Pong } from '@beamdrop/protocol';
 import { signalingClient } from './signaling';
 import { diagnostics } from './diagnostics';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+function isIpAddress(ip?: string | null): boolean {
+  if (!ip) return false;
+  return /^(\d{1,3}\.){3}\d{1,3}$/.test(ip);
+}
 
 /**
  * Unmasks .local mDNS hostnames in WebRTC candidates and SDP descriptions.
  * Modern browsers obfuscate local IP addresses using mDNS UUID.local hostnames.
  * Across Android USB tethering or non-multicast networks, mDNS cannot be resolved,
  * causing ICE connectivity checks to time out.
+ *
+ * IMPORTANT: Only real IPv4 addresses are unmasked. Domain names (e.g. *.trycloudflare.com)
+ * are strictly ignored to prevent corrupting WebRTC SDP candidates.
  */
 function unmaskMdns(text: string, ip: string): string {
-  if (!ip || !text) return text;
+  if (!ip || !text || !isIpAddress(ip)) return text;
   return text.replace(/([0-9a-fA-F-]+|\w+)\.local/g, ip);
 }
 
@@ -78,15 +86,20 @@ export class WebRTCManager {
   private myIp: string | null = null;
   private peerIp: string | null = null;
 
+  // Keepalive & Health Monitoring
+  private keepaliveInterval: ReturnType<typeof setInterval> | null = null;
+  private lastPeerActivity: number = Date.now();
+  private lastRttMs: number | null = null;
+
   setMyIp(ip: string): void {
-    if (ip && ip !== '127.0.0.1' && ip !== 'localhost') {
+    if (ip && ip !== '127.0.0.1' && ip !== 'localhost' && isIpAddress(ip)) {
       console.log(`[RTC] Set local IP for mDNS unmasking: ${ip}`);
       this.myIp = ip;
     }
   }
 
   setPeerIp(ip: string): void {
-    if (ip && ip !== '127.0.0.1' && ip !== 'localhost') {
+    if (ip && ip !== '127.0.0.1' && ip !== 'localhost' && isIpAddress(ip)) {
       console.log(`[RTC] Set peer IP for mDNS unmasking: ${ip}`);
       this.peerIp = ip;
     }
@@ -102,6 +115,14 @@ export class WebRTCManager {
 
   get iceConnectionState(): RTCIceConnectionState | null {
     return this.pc?.iceConnectionState ?? null;
+  }
+
+  get lastPeerActivityTimestamp(): number {
+    return this.lastPeerActivity;
+  }
+
+  get roundTripTimeMs(): number | null {
+    return this.lastRttMs;
   }
 
   /** Check if connection is relayed (TURN) */
@@ -121,6 +142,28 @@ export class WebRTCManager {
       // ignore
     }
     return 'unknown';
+  }
+
+  /** Diagnostic snapshot of WebRTC status for debugging */
+  getDiagnosticsSnapshot(): Record<string, unknown> {
+    let openFileChannels = 0;
+    for (const channels of this.fileChannels.values()) {
+      for (const ch of channels) {
+        if (ch.readyState === 'open') openFileChannels++;
+      }
+    }
+
+    return {
+      timestamp: new Date().toISOString(),
+      connectionState: this.pc?.connectionState ?? 'null',
+      iceConnectionState: this.pc?.iceConnectionState ?? 'null',
+      iceGatheringState: this.pc?.iceGatheringState ?? 'null',
+      signalingState: this.pc?.signalingState ?? 'null',
+      controlChannelState: this.controlChannel?.readyState ?? 'null',
+      openFileChannels,
+      lastPeerActivityAgoMs: Date.now() - this.lastPeerActivity,
+      lastRttMs: this.lastRttMs,
+    };
   }
 
   // ─── Event System ───────────────────────────────────────────────────────
@@ -270,7 +313,11 @@ export class WebRTCManager {
 
   sendControlMessage(message: PeerMessage): void {
     if (this.controlChannel?.readyState === 'open') {
-      this.controlChannel.send(JSON.stringify(message));
+      try {
+        this.controlChannel.send(JSON.stringify(message));
+      } catch (err) {
+        console.warn('[WebRTC] Error sending control message:', err);
+      }
     }
   }
 
@@ -292,6 +339,29 @@ export class WebRTCManager {
       deviceName,
       capabilities,
     } as HelloAck);
+  }
+
+  // ─── Keepalive & Health Monitoring ───────────────────────────────────
+
+  private startKeepalive(): void {
+    this.stopKeepalive();
+    // Lightweight heartbeat every 10 seconds over high-priority control channel
+    // Keeps NAT UDP pinholes alive and verifies bidirectional channel responsiveness
+    this.keepaliveInterval = setInterval(() => {
+      if (this.controlChannel?.readyState === 'open') {
+        this.sendControlMessage({
+          type: 'ping',
+          ts: Date.now(),
+        } as Ping);
+      }
+    }, 10_000);
+  }
+
+  private stopKeepalive(): void {
+    if (this.keepaliveInterval) {
+      clearInterval(this.keepaliveInterval);
+      this.keepaliveInterval = null;
+    }
   }
 
   // ─── File Data Channels (Striped Multi-Channel) ──────────────────────
@@ -441,57 +511,55 @@ export class WebRTCManager {
 
     // Connection state monitoring
     this.pc.onconnectionstatechange = () => {
-      console.log(`[RTC] connection state: ${this.pc?.connectionState}`);
-      diagnostics.recordStage('S7_ICE', { transition: `connection:${this.pc?.connectionState}` });
-      if (this.pc?.connectionState === 'connected') {
+      const state = this.pc?.connectionState;
+      console.log(`[RTC] connection state: ${state}`);
+      diagnostics.recordStage('S7_ICE', { transition: `connection:${state}` });
+      if (state === 'connected') {
+        this.lastPeerActivity = Date.now();
         this.getConnectionType().then(t => diagnostics.recordStage('S9_SelectedPath', { type: t }));
         diagnostics.recordStage('S8_DataChannel', { maxSctpMessageSize: this.pc?.sctp?.maxMessageSize });
       }
       this.emit({
         type: 'connection_state_change',
-        data: this.pc?.connectionState,
+        data: state,
       });
     };
 
     this.pc.oniceconnectionstatechange = () => {
-      console.log(`[RTC] ICE connection state: ${this.pc?.iceConnectionState}`);
-      diagnostics.recordStage('S7_ICE', { transition: `iceConnection:${this.pc?.iceConnectionState}` });
+      const state = this.pc?.iceConnectionState;
+      console.log(`[RTC] ICE connection state: ${state}`);
+      diagnostics.recordStage('S7_ICE', { transition: `iceConnection:${state}` });
       this.emit({
         type: 'ice_state_change',
-        data: this.pc?.iceConnectionState,
+        data: state,
       });
     };
 
     this.pc.onsignalingstatechange = () => {
-      console.log(`[RTC] signaling state: ${this.pc?.signalingState}`);
       diagnostics.recordStage('S7_ICE', { transition: `signaling:${this.pc?.signalingState}` });
     };
 
     this.pc.onicegatheringstatechange = () => {
-      console.log(`[RTC] ICE gathering state: ${this.pc?.iceGatheringState}`);
       diagnostics.recordStage('S7_ICE', { transition: `gathering:${this.pc?.iceGatheringState}` });
     };
 
-    // Incoming data channels (for the answerer / receiver)
+    // Incoming data channels (guest side receives control & file channels)
     this.pc.ondatachannel = (event) => {
-      const channel = event.channel;
+      const { channel } = event;
+      console.log(`[RTC] data channel received: ${channel.label}`);
 
       if (channel.label === CHANNEL_LABELS.CONTROL) {
         this.controlChannel = channel;
         this.setupControlChannel(channel);
       } else if (channel.label.startsWith(CHANNEL_LABELS.FILE_PREFIX)) {
-        const rawId = channel.label.slice(CHANNEL_LABELS.FILE_PREFIX.length);
-        const transferId = rawId.split('_ch')[0];
+        // Strip _ch0 / _ch1 suffix to recover transferId
+        const base = channel.label.slice(CHANNEL_LABELS.FILE_PREFIX.length);
+        const transferId = base.replace(/_ch\d+$/, '');
         channel.binaryType = 'arraybuffer';
-        const list = this.fileChannels.get(transferId) || [];
-        list.push(channel);
-        this.fileChannels.set(transferId, list);
+        const existing = this.fileChannels.get(transferId) ?? [];
+        existing.push(channel);
+        this.fileChannels.set(transferId, existing);
         this.setupFileChannel(channel, transferId);
-        this.emit({
-          type: 'file_channel_open',
-          channel,
-          channelLabel: transferId,
-        });
       } else if (channel.label.startsWith(BENCH_CHANNEL_PREFIX)) {
         const testId = channel.label.slice(BENCH_CHANNEL_PREFIX.length);
         channel.binaryType = 'arraybuffer';
@@ -502,39 +570,50 @@ export class WebRTCManager {
   }
 
   private setupControlChannel(channel: RTCDataChannel): void {
-    const handleOpen = () => {
-      console.log('[RTC] data channel state: open');
-      diagnostics.recordStage('S8_DataChannel', { ctlOpen: true });
-      this.emit({ type: 'control_open' });
+    channel.onopen = () => {
+      console.log('[RTC] control channel open');
+      this.lastPeerActivity = Date.now();
+      this.startKeepalive();
+      this.emit({ type: 'control_open', channel });
     };
 
-    if (channel.readyState === 'open') {
-      handleOpen();
-    } else {
-      channel.onopen = handleOpen;
-    }
-
     channel.onmessage = (event) => {
+      this.lastPeerActivity = Date.now();
       try {
-        const msg = JSON.parse(event.data as string) as PeerMessage;
-        this.emit({ type: 'control_message', data: msg });
-      } catch {
-        console.error('[WebRTC] Failed to parse control message');
+        const message: PeerMessage = JSON.parse(event.data);
+        if (message.type === 'ping') {
+          // Reply with pong immediately
+          this.sendControlMessage({
+            type: 'pong',
+            ts: message.ts,
+          } as Pong);
+          return;
+        }
+        if (message.type === 'pong') {
+          // Measure round-trip time
+          this.lastRttMs = Date.now() - message.ts;
+          return;
+        }
+        this.emit({ type: 'control_message', data: message, channel });
+      } catch (err) {
+        console.warn('[WebRTC] Failed to parse control message:', err);
       }
     };
 
-    channel.onerror = (e) => {
-      diagnostics.recordStage('S8_DataChannel', { ctlError: (e as any).error?.message || 'error' });
+    channel.onclose = () => {
+      console.log('[RTC] control channel closed');
+      this.stopKeepalive();
+      this.emit({ type: 'control_close', channel });
     };
 
-    channel.onclose = () => {
-      diagnostics.recordStage('S8_DataChannel', { ctlClose: true });
-      this.emit({ type: 'control_close' });
+    channel.onerror = (err) => {
+      console.error('[WebRTC] Control channel error:', err);
     };
   }
 
   private setupFileChannel(channel: RTCDataChannel, transferId: string): void {
     const handleOpen = () => {
+      this.lastPeerActivity = Date.now();
       this.emit({
         type: 'file_channel_open',
         channel,
@@ -549,14 +628,22 @@ export class WebRTCManager {
     }
 
     channel.onmessage = (event) => {
+      this.lastPeerActivity = Date.now();
       this.emit({
         type: 'file_channel_message',
         data: event.data,
+        channel,
         channelLabel: transferId,
       });
     };
 
+    channel.onerror = (e) => {
+      console.error('[WebRTC] File data channel error:', e);
+      diagnostics.recordStage('S8_DataChannel', { fileChannelError: (e as any).error?.message || 'error', label: channel.label });
+    };
+
     channel.onclose = () => {
+      diagnostics.recordStage('S8_DataChannel', { fileChannelClose: channel.label });
       const list = this.fileChannels.get(transferId);
       if (list) {
         const remaining = list.filter((c) => c !== channel);
@@ -577,22 +664,29 @@ export class WebRTCManager {
 
   async restartIce(): Promise<void> {
     if (!this.pc) return;
-    this.pc.restartIce();
-    const offer = await this.pc.createOffer({ iceRestart: true });
-    await this.pc.setLocalDescription(offer);
-    const sdpToSend = this.myIp ? unmaskMdns(offer.sdp || '', this.myIp) : offer.sdp;
-    await signalingClient.sendSignal({
-      type: 'sdp',
-      sdp: {
-        type: offer.type,
-        sdp: sdpToSend,
-      },
-    });
+    try {
+      this.pc.restartIce();
+      const offer = await this.pc.createOffer({ iceRestart: true });
+      await this.pc.setLocalDescription(offer);
+      const sdpToSend = this.myIp ? unmaskMdns(offer.sdp || '', this.myIp) : offer.sdp;
+      await signalingClient.sendSignal({
+        type: 'sdp',
+        sdp: {
+          type: offer.type,
+          sdp: sdpToSend,
+        },
+      });
+      diagnostics.recordStage('S7_ICE', { iceRestartAttempted: true });
+    } catch (err) {
+      console.warn('[WebRTC] ICE restart failed:', err);
+    }
   }
 
   // ─── Cleanup ──────────────────────────────────────────────────────────
 
   disconnect(): void {
+    this.stopKeepalive();
+
     for (const channels of this.fileChannels.values()) {
       for (const channel of channels) {
         try {

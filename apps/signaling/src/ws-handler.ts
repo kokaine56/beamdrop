@@ -202,13 +202,14 @@ function handleHostDecision(ws: WebSocket, raw: unknown): void {
     approveSession(session);
     const guestClientIp = (session.guestSocket as any)?._clientIp || cleanClientIp((session.guestSocket as any)?._socket?.remoteAddress);
 
-    // Send approval to guest with ICE server config
+    // Send approval to guest with ICE server config and host's actual LAN IP
     if (session.guestSocket?.readyState === 1) {
       sendJSON(session.guestSocket, {
         type: 'join_result',
         ts: Date.now(),
         approved: true,
         iceServers: session.iceServers,
+        hostLanIp: session.hostLanIp,
         clientIp: guestClientIp,
       });
     }

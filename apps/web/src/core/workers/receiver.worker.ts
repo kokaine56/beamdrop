@@ -110,7 +110,17 @@ async function start(msg: Extract<ReceiverInMsg, { type: 'start' }>): Promise<vo
     const fileHandle = await getOpfsFile(dir, msg.name, true);
     const openStart = performance.now();
     const handle = await fileHandle.createSyncAccessHandle();
-    handle.truncate(msg.fileSize);
+    try {
+      handle.truncate(msg.fileSize);
+    } catch (truncErr: unknown) {
+      const errName = (truncErr as { name?: string })?.name;
+      if (errName === 'QuotaExceededError') {
+        throw new Error(`Insufficient browser storage quota (QuotaExceededError: cannot allocate ${msg.fileSize} bytes)`);
+      }
+      // On platforms where large pre-allocation throws (e.g. mobile flash limitations),
+      // writes at offset dynamically extend the file, and truncate() in finish() sets final length.
+      console.warn('[ReceiverWorker] pre-allocation truncate skipped, will extend dynamically:', truncErr);
+    }
     const openMs = performance.now() - openStart;
 
     const job: ReceiverJob = {
@@ -148,10 +158,12 @@ async function start(msg: Extract<ReceiverInMsg, { type: 'start' }>): Promise<vo
   } catch (err) {
     jobs.delete(msg.transferId);
     const d = diagDir as { constructor?: { name?: string } } | null;
-    const detail =
-      err instanceof Error && err.message.startsWith('OPFS dir is not')
-        ? err.message
-        : `dir=${d?.constructor?.name ?? typeof diagDir} getFileHandle=${typeof (diagDir as { getFileHandle?: unknown } | null)?.getFileHandle} (${String(err)})`;
+    let detail = String(err);
+    if (err instanceof Error) {
+      detail = err.message;
+    } else {
+      detail = `dir=${d?.constructor?.name ?? typeof diagDir} getFileHandle=${typeof (diagDir as { getFileHandle?: unknown } | null)?.getFileHandle} (${String(err)})`;
+    }
     ctx.postMessage({
       type: 'error',
       transferId: msg.transferId,

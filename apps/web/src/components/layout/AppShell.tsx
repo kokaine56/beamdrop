@@ -3,7 +3,6 @@ import { useAppStore } from '../../stores/app-store';
 import { sessionOrchestrator } from '../../core/session';
 import { transferEngine } from '../../core/transfer';
 import { AppHeader } from './AppHeader';
-import { DesktopSidebar } from './DesktopSidebar';
 import { StartPairScreen } from '../screens/StartPairScreen';
 import { TimelineView } from '../timeline/TimelineView';
 import { ComposerDock } from '../composer/ComposerDock';
@@ -53,7 +52,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-[100dvh] h-[100dvh] w-full max-w-full flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-hidden font-sans">
-      {/* 1. App Header (56px fixed sticky) */}
+      {/* 1. App Header (54px fixed sticky) */}
       <AppHeader onOpenSettings={() => setShowSettings(true)} />
 
       {/* 2. Main Content Area */}
@@ -83,15 +82,10 @@ export function AppShell() {
           }}
         />
       ) : isConnected ? (
-        /* S4: Connected Workspace */
-        <div className="flex-1 min-h-0 w-full flex flex-row overflow-hidden relative">
-          {/* Desktop Left Sidebar (hidden on tablet and mobile) */}
-          <div className="hidden lg:flex shrink-0 h-full">
-            <DesktopSidebar />
-          </div>
-
-          {/* Main Workspace Pane: Timeline + Pinned Composer Dock */}
-          <main className="flex-1 flex flex-col min-h-0 min-w-0 h-full overflow-hidden relative">
+        /* S4: Focused Connected Workspace (Clean, centered, balanced) */
+        <div className="flex-1 min-h-0 w-full flex flex-col overflow-hidden relative">
+          {/* Main Workspace: Peer + Send + Transfers + Composer */}
+          <main className="flex-1 flex flex-col min-h-0 min-w-0 h-full overflow-hidden relative w-full">
             <TimelineView peerName={peerName} />
             <ComposerDock peerName={peerName} isConnected={isConnected} />
           </main>

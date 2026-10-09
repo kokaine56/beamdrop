@@ -76,64 +76,66 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
     <>
       <div
         ref={dockRef}
-        className="sticky bottom-0 z-30 w-full bg-[var(--surface)] border-t border-[var(--border)] shrink-0 select-none"
+        className="sticky bottom-0 z-30 w-full bg-[var(--surface)] border-t border-[var(--border)] shrink-0 select-none transition-all box-border"
         style={{
-          paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
+          paddingLeft: 'max(16px, env(safe-area-inset-left))',
+          paddingRight: 'max(16px, env(safe-area-inset-right))',
+          paddingBottom: 'max(8px, env(safe-area-inset-bottom))',
         }}
       >
-        <div className="max-w-[760px] mx-auto px-3 sm:px-4 pt-2.5 flex items-end gap-2">
+        <div className="max-w-[720px] w-full mx-auto py-2 flex items-center gap-2 min-h-[50px] max-h-[120px] box-border">
           {/* [+] Attach Button */}
           {isConnected ? (
             <IconButton
               variant="secondary"
-              size="md"
+              size="sm"
               aria-label="Attach files or media"
               onClick={() => setShowAttach(true)}
-              className="rounded-full shrink-0 mb-0.5"
+              className="h-9 w-9 rounded-full shrink-0"
             >
-              <Plus size={20} />
+              <Plus size={18} />
             </IconButton>
           ) : (
             <Tooltip content="Connect a device first" position="top">
               <div>
                 <IconButton
                   variant="secondary"
-                  size="md"
+                  size="sm"
                   disabled
                   aria-label="Attach files"
-                  className="rounded-full shrink-0 mb-0.5 opacity-50 cursor-not-allowed"
+                  className="h-9 w-9 rounded-full shrink-0 opacity-50 cursor-not-allowed"
                 >
-                  <Plus size={20} />
+                  <Plus size={18} />
                 </IconButton>
               </div>
             </Tooltip>
           )}
 
-          {/* Auto-growing Text Input */}
+          {/* Auto-growing Text Input (compact 1-3 lines) */}
           <div className="flex-1 min-w-0">
             <TextArea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               onEnterSubmit={handleSendText}
               disabled={!isConnected}
-              placeholder={isConnected ? `Message ${peerName}` : 'Connect a device first'}
+              placeholder={isConnected ? `Message ${peerName}…` : 'Connect a device first'}
               minLines={1}
-              maxLines={6}
-              className="py-2.5 px-3.5 text-[14px] rounded-[var(--r-md)] bg-[var(--surface-2)]"
+              maxLines={3}
+              className="py-1.5 px-3 text-[13px] sm:text-[14px] rounded-[var(--r-md)] bg-[var(--surface-2)] leading-snug border-transparent focus:border-[var(--accent)]"
             />
           </div>
 
-          {/* Right Action: Send Button if text exists, else Sticker / Quick Emoji Popover */}
+          {/* Right Action: Send Button if text exists, else Sticker Popover */}
           {hasText ? (
             <IconButton
               variant="primary"
-              size="md"
+              size="sm"
               aria-label="Send message"
               onClick={handleSendText}
               disabled={!isConnected}
-              className="rounded-full shrink-0 mb-0.5"
+              className="h-9 w-9 rounded-full shrink-0 text-white"
             >
-              <Send size={18} />
+              <Send size={15} />
             </IconButton>
           ) : (
             <Popover
@@ -141,21 +143,21 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
               trigger={
                 <IconButton
                   variant="ghost"
-                  size="md"
+                  size="sm"
                   aria-label="Send reaction or sticker"
                   disabled={!isConnected}
-                  className="rounded-full shrink-0 mb-0.5 text-[var(--text-muted)] hover:text-[var(--text)]"
+                  className="h-9 w-9 rounded-full shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
                 >
-                  <Smile size={20} />
+                  <Smile size={18} />
                 </IconButton>
               }
             >
               {(close) => (
-                <div className="p-2 space-y-2">
-                  <div className="text-[11px] font-medium text-[var(--text-muted)] px-1">
+                <div className="p-2 space-y-1.5 select-none">
+                  <div className="text-[10px] font-medium text-[var(--text-muted)] px-1">
                     Quick Reactions
                   </div>
-                  <div className="grid grid-cols-5 gap-1.5">
+                  <div className="grid grid-cols-5 gap-1">
                     {COMMON_EMOJIS.map((emoji) => (
                       <button
                         key={emoji}
@@ -164,7 +166,7 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
                           handleSendSticker(emoji);
                           close();
                         }}
-                        className="text-[20px] p-2 hover:bg-[var(--surface-2)] rounded-[var(--r-sm)] transition-transform active:scale-125 cursor-pointer flex items-center justify-center"
+                        className="text-[18px] p-1.5 hover:bg-[var(--surface-2)] rounded-[var(--r-sm)] transition-transform active:scale-125 cursor-pointer flex items-center justify-center"
                       >
                         {emoji}
                       </button>
@@ -177,7 +179,7 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
         </div>
       </div>
 
-      {/* Attach Sheet */}
+      {/* Attach Sheet for mobile quick actions */}
       <AttachSheet
         open={showAttach}
         onClose={() => setShowAttach(false)}

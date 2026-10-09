@@ -48,6 +48,7 @@ import { useAppStore } from '../stores/app-store';
 import { metrics } from './metrics';
 import { createSHA256 } from 'hash-wasm';
 import { getOpfsDir, getOpfsFile } from './opfs';
+import { formatBytes } from './format';
 import type { SenderInMsg, SenderOutMsg, ReceiverInMsg, ReceiverOutMsg } from './workers/messages';
 
 // ─── Benchmark knobs (scripts/bench.mjs; absent keys = production defaults) ─
@@ -131,6 +132,8 @@ export interface ActiveTransfer {
   lastCreditWaitMs?: number;
   /** Receiver: ms from accept to first data byte. */
   ttfbMs?: number;
+  startError?: string;
+  failReason?: string;
 
   // Folder
   isFolder: boolean;
@@ -424,15 +427,27 @@ class TransferEngine {
     if (!hasWorker && offer.fileSize > MEMORY_FALLBACK_MAX_BYTES) {
       // Heap budget: refuse rather than buffer a large file on the main
       // thread. Tell the peer so its side does not hang.
-      this.failTransfer(
-        transfer,
-        'Receiver storage unavailable (OPFS worker) — file too large to buffer in memory'
-      );
-      webrtcManager.sendControlMessage({
-        type: 'file_cancel',
-        transferId: offer.transferId,
-      } as unknown as PeerMessage);
+      const isInsecure = typeof window !== 'undefined' && !window.isSecureContext;
+      const reason = isInsecure
+        ? 'Receiver requires HTTPS for files > 256 MB (browser storage OPFS is restricted to Secure Contexts)'
+        : 'Receiver storage (OPFS) is unavailable for files > 256 MB';
+      this.failTransfer(transfer, reason);
       return;
+    }
+
+    // Storage quota pre-flight check when OPFS is active
+    if (hasWorker && typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.estimate === 'function') {
+      navigator.storage.estimate().then((est) => {
+        if (est.quota !== undefined && est.usage !== undefined) {
+          const available = est.quota - est.usage;
+          if (available > 0 && available < offer.fileSize) {
+            const reason = `Receiver storage quota is insufficient (available: ${formatBytes(available)}, needed: ${formatBytes(offer.fileSize)})`;
+            this.failTransfer(transfer, reason);
+          }
+        }
+      }).catch(() => {
+        // ignore quota estimation error
+      });
     }
 
     // Auto-accept (D4 in PRD: auto-accept by default)
@@ -938,8 +953,8 @@ class TransferEngine {
     if (transfer.state === 'completed' || transfer.state === 'failed') return;
 
     if (transfer.hashExpected) {
-    transfer.state = 'verifying';
-    useTimelineStore.getState().updateTransfer(transfer.transferId, { state: 'verifying', progress: 1 });
+      transfer.state = 'verifying';
+      useTimelineStore.getState().updateTransfer(transfer.transferId, { state: 'verifying', progress: 1 });
       try {
         const hasher = await createSHA256();
         for (let i = 0; i < transfer.totalChunks; i++) {
@@ -1072,6 +1087,7 @@ class TransferEngine {
       const waiter = this.receiverReadyWaiters.get(transferId);
       if (waiter) {
         console.warn(`[Transfer] receiver worker ready timeout for ${transfer.fileName} — memory mode`);
+        transfer.startError = 'Receiver worker ready timeout (OPFS storage)';
         this.receiverReadyWaiters.delete(transferId);
         this.receiverHandlers.delete(transferId);
         worker.postMessage({ type: 'cancel', transferId } satisfies ReceiverInMsg);
@@ -1099,6 +1115,7 @@ class TransferEngine {
         this.maybeFinalize(transfer);
       } else if (msg.type === 'error' && msg.phase === 'start') {
         console.warn(`[Transfer] receiver worker start error for ${transfer.fileName}: ${msg.message}`);
+        transfer.startError = msg.message;
         const waiter = this.receiverReadyWaiters.get(transferId);
         waiter?.resolve(false);
       }
@@ -1121,14 +1138,13 @@ class TransferEngine {
       // Heap budget: buffering a large file on the main thread would blow
       // the 300 MB cap — fail fast with a clear reason instead.
       this.receiverHandlers.delete(transfer.transferId);
-      this.failTransfer(
-        transfer,
-        'Receiver storage unavailable (OPFS worker) — file too large to buffer in memory'
-      );
-      webrtcManager.sendControlMessage({
-        type: 'file_cancel',
-        transferId: transfer.transferId,
-      } as unknown as PeerMessage);
+      const isInsecure = typeof window !== 'undefined' && !window.isSecureContext;
+      const reason =
+        transfer.startError ||
+        (isInsecure
+          ? 'Receiver requires HTTPS for files > 256 MB (browser storage OPFS is restricted to Secure Contexts)'
+          : 'Receiver storage unavailable (OPFS worker) — file too large to buffer in memory');
+      this.failTransfer(transfer, reason);
       return;
     }
     transfer.receiveMode = ok ? 'worker' : 'memory';
@@ -1240,7 +1256,7 @@ class TransferEngine {
 
   // ─── Cancel Transfer ────────────────────────────────────────────────
 
-  cancelTransfer(transferId: string): void {
+  cancelTransfer(transferId: string, reason?: string): void {
     const transfer = this.active.get(transferId);
     if (!transfer) return;
     if (transfer.state === 'cancelled' || transfer.state === 'completed' || transfer.state === 'failed') return;
@@ -1258,7 +1274,7 @@ class TransferEngine {
     this.clearBatch(transfer);
 
     webrtcManager.closeFileChannels(transferId);
-    useTimelineStore.getState().updateTransfer(transferId, { state: 'cancelled' });
+    useTimelineStore.getState().updateTransfer(transferId, { state: 'cancelled', error: reason });
 
     if (wasActive) metrics.transferFinished();
 
@@ -1271,6 +1287,7 @@ class TransferEngine {
     webrtcManager.sendControlMessage({
       type: 'file_cancel',
       transferId,
+      ...(reason ? { reason } : {}),
     } as unknown as PeerMessage);
   }
 
@@ -1281,6 +1298,7 @@ class TransferEngine {
     const wasActive =
       transfer.state === 'transferring' || transfer.state === 'verifying' || transfer.state === 'accepted';
     transfer.state = 'failed';
+    transfer.failReason = reason;
 
     if (transfer.verifyTimer) {
       clearTimeout(transfer.verifyTimer);
@@ -1291,7 +1309,7 @@ class TransferEngine {
     this.clearBatch(transfer);
 
     webrtcManager.closeFileChannels(transfer.transferId);
-    useTimelineStore.getState().updateTransfer(transfer.transferId, { state: 'failed' });
+    useTimelineStore.getState().updateTransfer(transfer.transferId, { state: 'failed', error: reason });
 
     if (wasActive) metrics.transferFinished();
     console.warn(`[Transfer] ${transfer.direction} ${transfer.transferId} failed${integrity ? ' (integrity)' : ''}: ${reason}`);
@@ -1300,6 +1318,12 @@ class TransferEngine {
       this.sending--;
       this.processQueue();
     }
+
+    webrtcManager.sendControlMessage({
+      type: 'file_cancel',
+      transferId: transfer.transferId,
+      reason,
+    } as unknown as PeerMessage);
   }
 
   private stopWorkers(transfer: ActiveTransfer): void {

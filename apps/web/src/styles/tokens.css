@@ -2,27 +2,44 @@
 @import "@fontsource/jetbrains-mono";
 
 :root {
-  /* Default: Dark Theme */
-  --bg: #0B0D12;
-  --surface: #12151C;
-  --surface-2: #181C25;
-  --border: #242A36;
-  --border-hover: rgba(255, 255, 255, 0.16);
-  --text: #E8EAF0;
-  --text-muted: #9AA3B2;
-  --accent: #6C7BFF;
+  /* ─── Default: Refined Dark Theme ────────────────────────────────────────── */
+  --bg: #07080C;
+  --surface: #111319;
+  --surface-2: #161922;
+  --surface-overlay: #141722;
+  --border: #1E232F;
+  --border-hover: rgba(255, 255, 255, 0.14);
+  --border-overlay: #2A3144;
+  --text: #EDEDF0;
+  --text-muted: #949DAE;
+  --text-subtle: #5C6474;
+  --accent: #5860EA;
+  --accent-hover: #4C54DE;
   --accent-fg: #FFFFFF;
-  --success: #3DD68C;
-  --warning: #F5B83D;
-  --danger: #FF6B6B;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-modal: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
-  --scrim: rgba(0, 0, 0, 0.65);
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-modal: 0 20px 40px -15px rgba(0, 0, 0, 0.65);
+  --shadow-overlay: 0 16px 40px -8px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --scrim: rgba(0, 0, 0, 0.72);
 
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  /* Restrained, professional corner radii (no oversized capsules) */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 16px;
   --r-pill: 9999px;
+
+  /* Consistent spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
 
   --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -30,48 +47,61 @@
 
 :root[data-theme="light"],
 [data-theme="light"] {
-  --bg: #F7F8FA;
+  /* ─── Refined Light Theme: Soft gray canvas with white surfaces ─────────── */
+  --bg: #F8F9FA;
   --surface: #FFFFFF;
-  --surface-2: #F0F2F6;
-  --border: #E3E6EC;
-  --border-hover: #CBD1DC;
-  --text: #12151C;
-  --text-muted: #5B6472;
-  --accent: #4F5BEA;
+  --surface-2: #F1F3F6;
+  --surface-overlay: #FFFFFF;
+  --border: #E2E5EC;
+  --border-hover: #CBD0DC;
+  --border-overlay: #DDE2EC;
+  --text: #11141A;
+  --text-muted: #5E6676;
+  --text-subtle: #8A93A4;
+  --accent: #4F58E2;
+  --accent-hover: #434CD4;
   --accent-fg: #FFFFFF;
-  --success: #12945A;
-  --warning: #A86A00;
-  --danger: #D1364A;
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --shadow-modal: 0 20px 40px -15px rgba(16, 24, 40, 0.18);
-  --scrim: rgba(18, 21, 28, 0.45);
+  --success: #059669;
+  --warning: #D97706;
+  --danger: #DC2626;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-modal: 0 20px 40px -15px rgba(16, 24, 40, 0.15);
+  --shadow-overlay: 0 16px 36px -8px rgba(16, 24, 40, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --scrim: rgba(17, 20, 26, 0.45);
 }
 
 :root[data-theme="dark"],
 [data-theme="dark"] {
-  --bg: #0B0D12;
-  --surface: #12151C;
-  --surface-2: #181C25;
-  --border: #242A36;
-  --border-hover: rgba(255, 255, 255, 0.16);
-  --text: #E8EAF0;
-  --text-muted: #9AA3B2;
-  --accent: #6C7BFF;
+  --bg: #07080C;
+  --surface: #111319;
+  --surface-2: #161922;
+  --surface-overlay: #141722;
+  --border: #1E232F;
+  --border-hover: rgba(255, 255, 255, 0.14);
+  --border-overlay: #2A3144;
+  --text: #EDEDF0;
+  --text-muted: #949DAE;
+  --text-subtle: #5C6474;
+  --accent: #5860EA;
+  --accent-hover: #4C54DE;
   --accent-fg: #FFFFFF;
-  --success: #3DD68C;
-  --warning: #F5B83D;
-  --danger: #FF6B6B;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-modal: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
-  --scrim: rgba(0, 0, 0, 0.65);
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-modal: 0 20px 40px -15px rgba(0, 0, 0, 0.65);
+  --shadow-overlay: 0 16px 40px -8px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --scrim: rgba(0, 0, 0, 0.72);
 }
 
 @theme {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-overlay: var(--surface-overlay);
   --color-border: var(--border);
   --color-border-hover: var(--border-hover);
+  --color-border-overlay: var(--border-overlay);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-accent: var(--accent);
@@ -83,8 +113,10 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 
+  --radius-xs: var(--r-xs);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
   --radius-pill: var(--r-pill);
 }

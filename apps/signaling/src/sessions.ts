@@ -21,6 +21,7 @@ export interface Session {
   hostSocket: WebSocket | null;
   guestSocket: WebSocket | null;
   iceServers: IceServerConfig[];
+  hostLanIp?: string;
   cleanupTimer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -35,29 +36,21 @@ function getIceServers(): IceServerConfig[] {
 
   const servers: IceServerConfig[] = [];
 
+  // Use custom TURN server if explicitly configured via environment
   if (turnUrl && turnUser && turnCred) {
     servers.push({
       urls: turnUrl,
       username: turnUser,
       credential: turnCred,
     });
-  } else if (process.env.USE_PUBLIC_TURN !== 'false') {
-    servers.push({
-      urls: 'turn:openrelay.metered.ca:80',
-      username: 'openrelayproject',
-      credential: 'openrelayproject',
-    });
-    servers.push({
-      urls: 'turn:openrelay.metered.ca:443',
-      username: 'openrelayproject',
-      credential: 'openrelayproject',
-    });
   }
 
-  // Provide public Google STUN by default for NAT hole punching and resolving reflexive candidates.
-  // Can be explicitly disabled with USE_PUBLIC_STUN=false for strict airgapped/offline networks.
+  // Provide public Google & Cloudflare STUN for NAT discovery and reflexive candidates.
+  // Can be explicitly disabled with USE_PUBLIC_STUN=false for strict airgapped networks.
   if (process.env.USE_PUBLIC_STUN !== 'false') {
     servers.push({ urls: 'stun:stun.l.google.com:19302' });
+    servers.push({ urls: 'stun:stun1.l.google.com:19302' });
+    servers.push({ urls: 'stun:stun.cloudflare.com:3478' });
   }
 
   return servers;
@@ -65,7 +58,7 @@ function getIceServers(): IceServerConfig[] {
 
 // ─── Session Lifecycle ──────────────────────────────────────────────────────
 
-export function createSession(joinTokenHash: string, deviceName: string): Session {
+export function createSession(joinTokenHash: string, deviceName: string, hostLanIp?: string): Session {
   const id = nanoid(21);
   const hostToken = nanoid(32);
   const now = Date.now();
@@ -82,6 +75,7 @@ export function createSession(joinTokenHash: string, deviceName: string): Sessio
     hostSocket: null,
     guestSocket: null,
     iceServers,
+    hostLanIp,
     cleanupTimer: null,
   };
 

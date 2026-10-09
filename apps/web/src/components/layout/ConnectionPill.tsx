@@ -4,7 +4,7 @@ import { useAppStore } from '../../stores/app-store';
 import { sessionOrchestrator } from '../../core/session';
 import { generateDiagnosticsText } from '../../ui/diagnostics-helper';
 import { useToast } from '../../ui/Toast';
-import { Wifi, Radio, Copy, LogOut, Laptop, AlertCircle } from 'lucide-react';
+import { Copy, LogOut, Laptop, AlertCircle } from 'lucide-react';
 
 export const ConnectionPill: React.FC = () => {
   const store = useAppStore();
@@ -15,7 +15,6 @@ export const ConnectionPill: React.FC = () => {
   const isDirect = store.isConnected && !isRelayed;
   const peerName = store.remoteDevice?.name || 'Device';
 
-  // State derivation based on Section 6 specification
   let pillState: {
     variant: 'muted' | 'warning' | 'success' | 'danger';
     text: string;
@@ -27,25 +26,26 @@ export const ConnectionPill: React.FC = () => {
   if (store.error || store.webRTCState === 'failed' || store.sessionState === 'denied') {
     pillState = {
       variant: 'danger',
-      text: 'Disconnected',
+      text: 'Offline',
       dot: true,
     };
   } else if (store.sessionState === 'expired') {
     pillState = {
       variant: 'danger',
-      text: 'Session ended',
+      text: 'Ended',
       dot: true,
     };
   } else if (store.webRTCState === 'disconnected') {
     pillState = {
       variant: 'warning',
       text: 'Reconnecting…',
-      spinner: true,
+      pulse: true,
+      dot: true,
     };
   } else if (store.isConnected) {
     pillState = {
       variant: isDirect ? 'success' : 'warning',
-      text: `${isDirect ? 'Direct' : 'Relayed'} · ${peerName}`,
+      text: isDirect ? 'Direct' : 'Relayed',
       dot: true,
     };
   } else if (store.webRTCState === 'connecting' || store.sessionState === 'approved') {
@@ -57,7 +57,7 @@ export const ConnectionPill: React.FC = () => {
   } else if (store.sessionState === 'claimed') {
     pillState = {
       variant: 'warning',
-      text: 'Waiting for approval',
+      text: 'Pending',
       pulse: true,
     };
   } else if (store.isLoading) {
@@ -69,7 +69,7 @@ export const ConnectionPill: React.FC = () => {
   } else {
     pillState = {
       variant: 'muted',
-      text: 'Waiting for device',
+      text: 'Standby',
       dot: true,
     };
   }
@@ -101,20 +101,18 @@ export const ConnectionPill: React.FC = () => {
           spinner={pillState.spinner}
           pulse={pillState.pulse}
           interactive
-          className="cursor-pointer"
+          className="cursor-pointer text-[12px] px-2.5 py-0.5"
         >
-          {pillState.text}
+          <span>{pillState.text}</span>
         </Pill>
       }
     >
       {(close) => (
-        <div className="space-y-3.5 text-left select-none">
-          <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
-            <span className="text-[13px] font-semibold text-[var(--text)]">
-              Connection Status
-            </span>
+        <div className="p-3.5 space-y-3 min-w-[240px] text-[13px] text-[var(--text)] select-none">
+          <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
+            <span className="font-semibold text-[13px]">Connection</span>
             <span
-              className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+              className={`text-[11px] font-mono px-2 py-0.5 rounded-full ${
                 store.isConnected
                   ? isDirect
                     ? 'bg-[var(--success)]/15 text-[var(--success)]'
@@ -127,38 +125,33 @@ export const ConnectionPill: React.FC = () => {
           </div>
 
           {store.isConnected && store.remoteDevice ? (
-            <div className="space-y-2 text-[12px]">
-              <div className="flex items-center justify-between text-[var(--text-muted)]">
-                <span className="flex items-center gap-1.5">
-                  <Laptop size={14} /> Peer Device
-                </span>
-                <span className="font-medium text-[var(--text)]">{peerName}</span>
-              </div>
-              <div className="flex items-center justify-between text-[var(--text-muted)]">
-                <span className="flex items-center gap-1.5">
-                  {isDirect ? <Wifi size={14} /> : <Radio size={14} />} Link Type
-                </span>
-                <span className="font-medium text-[var(--text)]">
-                  {isDirect ? 'Local P2P (Direct)' : 'TURN Relay (Secure)'}
+            <div className="space-y-1.5 text-[12px] text-[var(--text-muted)]">
+              <div className="flex items-center justify-between">
+                <span>Remote peer</span>
+                <span className="font-medium text-[var(--text)] flex items-center gap-1">
+                  <Laptop size={12} />
+                  <span>{peerName}</span>
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[var(--text-muted)]">
-                <span>RTC State</span>
-                <span className="font-mono text-[11px] text-[var(--text)]">{store.webRTCState}</span>
+              <div className="flex items-center justify-between">
+                <span>Data path</span>
+                <span className="font-mono text-[var(--text)]">
+                  {isDirect ? 'Direct LAN' : 'Relayed TURN'}
+                </span>
               </div>
-            </div>
-          ) : store.error ? (
-            <div className="flex items-start gap-2 text-[12px] text-[var(--danger)] bg-[var(--danger)]/10 p-2.5 rounded-[var(--r-sm)] border border-[var(--danger)]/20">
-              <AlertCircle size={15} className="shrink-0 mt-0.5" />
-              <span>{store.error}</span>
+              <div className="flex items-center justify-between">
+                <span>Channel mode</span>
+                <span className="font-mono text-[var(--text)]">SCTP (3 DataChannels)</span>
+              </div>
             </div>
           ) : (
-            <p className="text-[12px] text-[var(--text-muted)] leading-relaxed">
-              Session is ready. Scan the QR code or share the join link with another device to begin.
-            </p>
+            <div className="text-[12px] text-[var(--text-muted)] flex items-center gap-2">
+              <AlertCircle size={14} className="text-[var(--warning)] shrink-0" />
+              <span>Awaiting peer connection</span>
+            </div>
           )}
 
-          <div className="space-y-1.5 pt-1 border-t border-[var(--border)]">
+          <div className="pt-1 border-t border-[var(--border)] flex flex-col gap-1.5">
             <Button
               variant="secondary"
               size="sm"
@@ -166,12 +159,12 @@ export const ConnectionPill: React.FC = () => {
               icon={<Copy size={13} />}
               onClick={handleCopyDiagnostics}
             >
-              {copied ? 'Copied' : 'Copy Diagnostics'}
+              {copied ? 'Copied' : 'Copy diagnostics'}
             </Button>
 
             {(store.isConnected || store.sessionId) && (
               <Button
-                variant="danger"
+                variant="ghost"
                 size="sm"
                 fullWidth
                 icon={<LogOut size={13} />}
@@ -179,8 +172,9 @@ export const ConnectionPill: React.FC = () => {
                   close();
                   handleEndSession();
                 }}
+                className="text-[var(--danger)] hover:bg-[var(--danger)]/10"
               >
-                End Session
+                End session
               </Button>
             )}
           </div>

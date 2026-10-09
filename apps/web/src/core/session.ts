@@ -10,6 +10,7 @@ import { webrtcManager } from './webrtc';
 import { transferEngine } from './transfer';
 import { benchmark } from './benchmark';
 import { generateUUID } from './crypto';
+import { checkDeviceCapabilities } from './capabilities';
 import { useAppStore } from '../stores/app-store';
 import { useTimelineStore } from '../stores/timeline-store';
 import type { FileOffer, PeerMessage, Hello, HelloAck, IceServerConfig, BenchStart, BenchReady, BenchResult } from '@beamdrop/protocol';
@@ -21,6 +22,54 @@ class SessionOrchestrator {
   private unsubWebRTC: (() => void) | null = null;
   private webrtcListenersSetup = false;
   private connectionTimeout: ReturnType<typeof setTimeout> | null = null;
+  private disconnectGraceTimer: ReturnType<typeof setTimeout> | null = null;
+  private isInterrupted = false;
+
+  // ─── Disconnect Grace Period ─────────────────────────────────────────
+
+  private startDisconnectGraceTimer(): void {
+    if (this.disconnectGraceTimer) return;
+    this.isInterrupted = true;
+    const timeline = useTimelineStore.getState();
+    timeline.addSystemEvent('Connection interrupted', 'Reconnecting…');
+
+    // 15-second grace period for ICE to reconnect or candidate pair to switch
+    this.disconnectGraceTimer = setTimeout(() => {
+      this.disconnectGraceTimer = null;
+      this.isInterrupted = false;
+
+      const pc = webrtcManager.peerConnection;
+      const pcState = pc?.connectionState;
+      const iceState = pc?.iceConnectionState;
+
+      if (!pc || pcState === 'failed' || pcState === 'disconnected' || iceState === 'failed' || iceState === 'disconnected') {
+        console.warn('[Session] Grace period expired without recovery, marking connection lost');
+        const store = useAppStore.getState();
+        store.setConnected(false);
+        store.setError('Connection lost');
+        timeline.addSystemEvent('Connection lost', 'WebRTC link could not recover');
+
+        // Cancel any active in-flight transfers
+        const active = timeline.entries.filter(
+          (e) => e.type === 'file_transfer' && ['offered', 'accepted', 'transferring', 'verifying'].includes((e as any).state)
+        );
+        for (const item of active) {
+          transferEngine.cancelTransfer((item as any).transferId, 'Connection lost');
+        }
+      }
+    }, 15_000);
+  }
+
+  private clearDisconnectGraceTimer(): void {
+    if (this.disconnectGraceTimer) {
+      clearTimeout(this.disconnectGraceTimer);
+      this.disconnectGraceTimer = null;
+    }
+    if (this.isInterrupted) {
+      this.isInterrupted = false;
+      useTimelineStore.getState().addSystemEvent('Connected', 'Connection restored');
+    }
+  }
 
   // ─── Host: Create Session ───────────────────────────────────────────
 
@@ -30,27 +79,39 @@ class SessionOrchestrator {
     store.setError(null);
 
     try {
-      const { sessionId, qrUrl, iceServers, secret } = await signalingClient.createSession(
+      const result = await signalingClient.createSession(
         store.localDevice.name
       );
 
-      store.setSession(sessionId, '', bytesToBase64Url(secret), iceServers);
+      store.setSession(result.sessionId, '', bytesToBase64Url(result.secret), result.iceServers);
       store.setRole('host');
-      store.setQrUrl(qrUrl);
+      store.setQrUrl(result.qrUrl);
       store.setSessionState('created');
+      store.setNetworkInfo({
+        selectedInterface: result.selectedInterface,
+        available: result.availableInterfaces,
+        hasCaCert: result.hasCaCert,
+        tunnelUrl: result.tunnelUrl,
+        tunnelActive: result.tunnelActive,
+        tunnelAvailable: result.tunnelAvailable,
+      });
+
+      checkDeviceCapabilities().then((caps) => {
+        store.setCapabilities(caps);
+      });
 
       // Connect WebSocket as host
       const hostToken = (await fetch(`/api/v1/sessions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          joinTokenHash: await hashJoinTokenFromSecret(secret),
+          joinTokenHash: await hashJoinTokenFromSecret(result.secret),
           deviceName: store.localDevice.name,
         }),
       }).then(r => r.json())).hostToken;
 
       this.setupSignalingListeners();
-      signalingClient.connectAsHost(sessionId, hostToken);
+      signalingClient.connectAsHost(result.sessionId, hostToken);
 
       store.setLoading(false);
     } catch (err) {
@@ -75,6 +136,18 @@ class SessionOrchestrator {
       store.setRole('host');
       store.setQrUrl(result.qrUrl, result.selectedInterface);
       store.setSessionState('created');
+      store.setNetworkInfo({
+        selectedInterface: result.selectedInterface,
+        available: result.availableInterfaces,
+        hasCaCert: result.hasCaCert,
+        tunnelUrl: result.tunnelUrl,
+        tunnelActive: result.tunnelActive,
+        tunnelAvailable: result.tunnelAvailable,
+      });
+
+      checkDeviceCapabilities().then((caps) => {
+        store.setCapabilities(caps);
+      });
 
       if (result.lanIp) {
         webrtcManager.setMyIp(result.lanIp);
@@ -102,6 +175,10 @@ class SessionOrchestrator {
     try {
       store.setRole('guest');
       store.setSessionState('created');
+
+      checkDeviceCapabilities().then((caps) => {
+        store.setCapabilities(caps);
+      });
 
       if (window.location.hostname && window.location.hostname !== 'localhost') {
         webrtcManager.setPeerIp(window.location.hostname);
@@ -229,6 +306,16 @@ class SessionOrchestrator {
         case 'session_event': {
           const data = event.data as { event: string };
           if (data.event === 'peer_disconnected') {
+            // Check if WebRTC direct P2P link is still active
+            const p2pAlive = webrtcManager.connectionState === 'connected' ||
+                             webrtcManager.iceConnectionState === 'connected';
+            const hasTransfers = timeline.entries.some(
+              (e) => e.type === 'file_transfer' && ['offered', 'accepted', 'transferring', 'verifying'].includes((e as any).state)
+            );
+            if (p2pAlive || hasTransfers) {
+              console.warn('[Session] Signaling reported peer_disconnected, but WebRTC direct P2P link is active — maintaining session.');
+              break;
+            }
             store.setConnected(false);
             timeline.addSystemEvent('Peer disconnected');
           } else if (data.event === 'session_expired') {
@@ -245,7 +332,8 @@ class SessionOrchestrator {
         }
 
         case 'ws_close': {
-          // WebSocket disconnected
+          // Signaling WebSocket disconnected — P2P connection continues uninterrupted
+          console.log('[Session] Signaling WebSocket disconnected (P2P data channels remain open)');
           break;
         }
       }
@@ -279,25 +367,58 @@ class SessionOrchestrator {
           break;
         }
 
-        case 'control_close':
-          store.setConnected(false);
-          timeline.addSystemEvent('Connection closed');
+        case 'control_close': {
+          const hasTransfers = timeline.entries.some(
+            (e) => e.type === 'file_transfer' && ['offered', 'accepted', 'transferring', 'verifying'].includes((e as any).state)
+          );
+          if (!hasTransfers) {
+            store.setConnected(false);
+            timeline.addSystemEvent('Connection closed');
+          }
           break;
+        }
 
         case 'connection_state_change': {
           const state = event.data as RTCPeerConnectionState;
           store.setWebRTCState(state);
           if (state === 'connected') {
+            this.clearDisconnectGraceTimer();
             store.setConnected(true);
             webrtcManager.getConnectionType().then((type) => {
               store.setConnected(true, type === 'unknown' ? undefined : type);
             });
             timeline.addSystemEvent('Connected', 'Peer-to-peer link established');
-          } else if (state === 'failed') {
-            store.setConnected(false);
-            store.setError('Connection failed');
           } else if (state === 'disconnected') {
+            // Transient interruption — WebRTC ICE is attempting recovery
+            console.warn('[Session] Connection state disconnected (transient), starting grace period');
+            this.startDisconnectGraceTimer();
+          } else if (state === 'failed') {
+            this.clearDisconnectGraceTimer();
             store.setConnected(false);
+            store.setError('Connection lost');
+            timeline.addSystemEvent('Connection lost', 'WebRTC connection failed');
+            const active = timeline.entries.filter(
+              (e) => e.type === 'file_transfer' && ['offered', 'accepted', 'transferring', 'verifying'].includes((e as any).state)
+            );
+            for (const item of active) {
+              transferEngine.cancelTransfer((item as any).transferId, 'Connection lost');
+            }
+          }
+          break;
+        }
+
+        case 'ice_state_change': {
+          const iceState = event.data as RTCIceConnectionState;
+          if (iceState === 'connected' || iceState === 'completed') {
+            this.clearDisconnectGraceTimer();
+            store.setConnected(true);
+          } else if (iceState === 'disconnected') {
+            console.warn('[Session] ICE connection state disconnected (transient)');
+            this.startDisconnectGraceTimer();
+          } else if (iceState === 'failed') {
+            this.clearDisconnectGraceTimer();
+            store.setConnected(false);
+            store.setError('Connection lost');
           }
           break;
         }
@@ -338,6 +459,7 @@ class SessionOrchestrator {
           store.localDevice.capabilities
         );
         if (this.connectionTimeout) clearTimeout(this.connectionTimeout);
+        this.clearDisconnectGraceTimer();
         store.setConnected(true);
         timeline.addSystemEvent('Connected', `${hello.deviceName} joined`);
         break;
@@ -350,6 +472,7 @@ class SessionOrchestrator {
           capabilities: ack.capabilities,
         });
         if (this.connectionTimeout) clearTimeout(this.connectionTimeout);
+        this.clearDisconnectGraceTimer();
         store.setConnected(true);
         break;
       }
@@ -374,9 +497,11 @@ class SessionOrchestrator {
         break;
       }
 
-      case 'file_cancel':
-        transferEngine.cancelTransfer((msg as { transferId: string }).transferId);
+      case 'file_cancel': {
+        const cancelMsg = msg as { transferId: string; reason?: string };
+        transferEngine.cancelTransfer(cancelMsg.transferId, cancelMsg.reason);
         break;
+      }
 
       case 'bench_start':
         benchmark.handleBenchStart(msg as unknown as BenchStart);
@@ -415,6 +540,7 @@ class SessionOrchestrator {
       }
 
       case 'goodbye':
+        this.clearDisconnectGraceTimer();
         store.setConnected(false);
         store.setSessionState('expired');
         timeline.addSystemEvent('Session ended', 'Peer closed the connection');
@@ -463,6 +589,8 @@ class SessionOrchestrator {
   // ─── Disconnect ────────────────────────────────────────────────────
 
   disconnect(): void {
+    this.clearDisconnectGraceTimer();
+
     if (this.connectionTimeout) {
       clearTimeout(this.connectionTimeout);
       this.connectionTimeout = null;
