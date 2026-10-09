@@ -15,6 +15,27 @@ import { useAppStore } from '../stores/app-store';
 import { useTimelineStore } from '../stores/timeline-store';
 import type { FileOffer, PeerMessage, Hello, HelloAck, IceServerConfig, BenchStart, BenchReady, BenchResult } from '@beamdrop/protocol';
 
+// ─── IP Validation Helpers ──────────────────────────────────────────────────
+
+function isIpAddress(ip?: string | null): boolean {
+  if (!ip) return false;
+  return /^(\d{1,3}\.){3}\d{1,3}$/.test(ip);
+}
+
+function isPrivateIp(ip?: string | null): boolean {
+  if (!ip || !isIpAddress(ip)) return false;
+  const parts = ip.split('.').map(Number);
+  // 10.0.0.0/8
+  if (parts[0] === 10) return true;
+  // 172.16.0.0/12
+  if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
+  // 192.168.0.0/16
+  if (parts[0] === 192 && parts[1] === 168) return true;
+  // 169.254.0.0/16 (Link-local / USB tethering)
+  if (parts[0] === 169 && parts[1] === 254) return true;
+  return false;
+}
+
 // ─── Session Orchestrator ───────────────────────────────────────────────────
 
 class SessionOrchestrator {
@@ -107,6 +128,7 @@ class SessionOrchestrator {
         body: JSON.stringify({
           joinTokenHash: await hashJoinTokenFromSecret(result.secret),
           deviceName: store.localDevice.name,
+          hostLanIp: result.lanIp,
         }),
       }).then(r => r.json())).hostToken;
 
@@ -149,9 +171,9 @@ class SessionOrchestrator {
         store.setCapabilities(caps);
       });
 
-      if (result.lanIp) {
+      if (result.lanIp && isIpAddress(result.lanIp)) {
         webrtcManager.setMyIp(result.lanIp);
-      } else if (window.location.hostname && window.location.hostname !== 'localhost') {
+      } else if (isIpAddress(window.location.hostname)) {
         webrtcManager.setMyIp(window.location.hostname);
       }
 
@@ -180,7 +202,8 @@ class SessionOrchestrator {
         store.setCapabilities(caps);
       });
 
-      if (window.location.hostname && window.location.hostname !== 'localhost') {
+      // Only set peer IP if host is accessed directly via a raw IP address (not a domain or tunnel)
+      if (isIpAddress(window.location.hostname)) {
         webrtcManager.setPeerIp(window.location.hostname);
       }
 
@@ -252,14 +275,21 @@ class SessionOrchestrator {
           const data = event.data as { guestDeviceName: string; guestIp?: string };
           store.setSessionState('claimed');
           store.setRemoteDevice({ name: data.guestDeviceName, capabilities: [] });
-          if (data.guestIp) {
+          // Only set peer IP if it is a genuine private LAN IP address (ignore proxy/WAN IPs)
+          if (data.guestIp && isPrivateIp(data.guestIp)) {
             webrtcManager.setPeerIp(data.guestIp);
           }
           break;
         }
 
         case 'join_result': {
-          const data = event.data as { approved: boolean; iceServers?: IceServerConfig[]; reason?: string; clientIp?: string };
+          const data = event.data as {
+            approved: boolean;
+            iceServers?: IceServerConfig[];
+            reason?: string;
+            clientIp?: string;
+            hostLanIp?: string;
+          };
           if (data.approved) {
             if (data.iceServers) {
               store.setSession(
@@ -269,10 +299,14 @@ class SessionOrchestrator {
                 data.iceServers
               );
             }
-            if (data.clientIp) {
+            // Only unmask guest IP if clientIp is an actual private LAN IP
+            if (data.clientIp && isPrivateIp(data.clientIp)) {
               webrtcManager.setMyIp(data.clientIp);
             }
-            if (window.location.hostname && window.location.hostname !== 'localhost') {
+            // Unmask host peer IP from host's genuine LAN IP or raw direct IP hostname
+            if (data.hostLanIp && isIpAddress(data.hostLanIp)) {
+              webrtcManager.setPeerIp(data.hostLanIp);
+            } else if (isIpAddress(window.location.hostname)) {
               webrtcManager.setPeerIp(window.location.hostname);
             }
             store.setSessionState('approved');

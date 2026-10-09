@@ -380,11 +380,14 @@ export const StartPairScreen: React.FC = () => {
 
             {/* 7. Security Feedback & Direct LAN Notice (Outside Card) */}
             {isTunnelActive ? (
-              <div className="w-full py-0.5 text-center">
+              <div className="w-full py-0.5 text-center space-y-0.5">
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] font-medium">
                   <ShieldCheck size={13} className="text-[var(--success)]" />
                   <span>Verified SSL active · Opens with lock icon on phones</span>
                 </span>
+                <p className="text-[10.5px] text-[var(--text-muted)] leading-tight">
+                  Both devices must be connected to the same local Wi-Fi.
+                </p>
               </div>
             ) : store.linkMode === 'lan' ? (
               <div className="w-full p-2.5 rounded-[12px] bg-[var(--surface-2)] border border-[var(--border)] text-[11.5px] text-[var(--text-muted)] leading-relaxed text-left space-y-1">
