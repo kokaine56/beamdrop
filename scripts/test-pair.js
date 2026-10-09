@@ -4,7 +4,7 @@ async function testPair() {
   const browser = await puppeteer.launch({
     headless: 'new',
     executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--ignore-certificate-errors']
   });
 
   const hostPage = await browser.newPage();
@@ -17,16 +17,17 @@ async function testPair() {
   guestPage.on('pageerror', err => console.log('[GUEST ERROR]', err.message));
 
   console.log('1. Loading host...');
-  await hostPage.goto('http://localhost:5173/', { waitUntil: 'networkidle0' });
+  await hostPage.goto('https://localhost:5173/', { waitUntil: 'domcontentloaded' });
+  await new Promise(r => setTimeout(r, 1500));
 
   // Get QR URL
   const qrUrl = await hostPage.evaluate(() => window.__appStore.getState().qrUrl);
   console.log('Host qrUrl:', qrUrl);
 
-  const joinUrl = qrUrl.replace(/http:\/\/[^/]+/, 'http://localhost:5173');
+  const joinUrl = qrUrl.replace(/^https?:\/\/[^/]+/, 'https://localhost:5173');
   console.log('2. Loading guest with URL:', joinUrl);
 
-  await guestPage.goto(joinUrl, { waitUntil: 'networkidle0' });
+  await guestPage.goto(joinUrl, { waitUntil: 'domcontentloaded' });
 
   console.log('3. Waiting 3 seconds for session state...');
   await new Promise(r => setTimeout(r, 3000));

@@ -10,9 +10,12 @@ async function testVerifiedPair() {
   const hostPage = await browser.newPage();
   const guestPage = await browser.newPage();
 
+  hostPage.on('console', msg => console.log('[HOST]', msg.text()));
+  guestPage.on('console', msg => console.log('[GUEST]', msg.text()));
+
   console.log('1. Loading host on https://localhost:5173/ ...');
-  await hostPage.goto('https://localhost:5173/', { waitUntil: 'networkidle2' });
-  await new Promise((r) => setTimeout(r, 1500));
+  await hostPage.goto('https://localhost:5173/', { waitUntil: 'domcontentloaded' });
+  await new Promise((r) => setTimeout(r, 2000));
 
   const hostInfo = await hostPage.evaluate(() => {
     const s = window.__appStore ? window.__appStore.getState() : null;
@@ -31,7 +34,7 @@ async function testVerifiedPair() {
 
   console.log('2. Loading guest using host pairing URL:', hostInfo.qrUrl);
   // Guest navigates directly to the verified tunnel URL!
-  await guestPage.goto(hostInfo.qrUrl, { waitUntil: 'networkidle2' });
+  await guestPage.goto(hostInfo.qrUrl, { waitUntil: 'domcontentloaded' });
   await new Promise((r) => setTimeout(r, 3000));
 
   // Check if Host has approval modal and approve
